@@ -234,6 +234,7 @@ numpy==2.5.5
     #   scipy
     #   seaborn
     #   statsmodels
+    #   xgboost
 openpyxl==3.1.5
     # via -r requirements.in
 packaging==26.4
@@ -361,6 +362,7 @@ scipy==1.18.1
     #   formulaic
     #   scikit-learn
     #   statsmodels
+    #   xgboost
 seaborn==0.13.2
     # via -r requirements.in
 send2trash==2.2.0
@@ -445,3 +447,5 @@ widgetsnbextension==4.0.16
     # via ipywidgets
 wrapt==2.5.2
     # via formulaic
+xgboost==3.4.1
+    # via -r requirements.in
