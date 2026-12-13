@@ -35,7 +35,7 @@ sell_prices = pd.read_csv(data_dir / "sell_prices.csv")
 def single_day_fetch_data(state):
     feature_matrix = []
     labels = []
-    max_samples = 100000
+    max_samples = 15000000
 
     days = sales_val.columns[sales_val.columns.str.startswith("d_")]
 
@@ -90,7 +90,7 @@ def single_day_fetch_data(state):
     
     df_X = pd.DataFrame(feature_matrix,columns = columns)
     df_y = pd.DataFrame(labels,columns=["labels"])
-
+    
     df_X.to_csv("input.csv",index=False)
     df_y.to_csv("labels.csv",index=False)
 
