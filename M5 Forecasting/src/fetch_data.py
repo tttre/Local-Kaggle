@@ -2,6 +2,7 @@
 import numpy as np
 import pandas as pd
 from pathlib import Path
+from tqdm import tqdm
 
 required_files = (
     "calendar.csv",
@@ -35,7 +36,6 @@ sell_prices = pd.read_csv(data_dir / "sell_prices.csv")
 def single_day_fetch_data(state):
     feature_matrix = []
     labels = []
-    max_samples = 15000000
 
     days = sales_val.columns[sales_val.columns.str.startswith("d_")]
 
@@ -57,7 +57,7 @@ def single_day_fetch_data(state):
         "event_name_1", "event_type_1",
         "event_name_2", "event_type_2", "snap", "sales"
     ]
-    for day in days[:-1]:
+    for day in tqdm(days[:-1]):
         cal = calendar_by_day.loc[day]
         week = cal["wm_yr_wk"]
         calendar_features = [
@@ -81,11 +81,6 @@ def single_day_fetch_data(state):
             labels.append(next_day_sales)
             inp = [item, store, day, price, *calendar_features, sales]
             feature_matrix.append(inp)
-            if len(feature_matrix) >= max_samples:
-                break
-
-        if len(feature_matrix) >= max_samples:
-            break
 
     
     df_X = pd.DataFrame(feature_matrix,columns = columns)
@@ -95,6 +90,5 @@ def single_day_fetch_data(state):
     df_y.to_csv("labels.csv",index=False)
 
     print(f"Saved dataframes to as csv")
-    return np.array(feature_matrix), np.array(labels)
     
 single_day_fetch_data("CA")
