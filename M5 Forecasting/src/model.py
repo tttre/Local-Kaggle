@@ -67,13 +67,21 @@ def test_against_baseline(X,y,model,baseline): ### Comparison against Baseline m
 def baseline1(X):
     return X["sales"]
 
-X = pd.read_csv(data_dir / "input.csv",low_memory = False) ### low_memory = False is important as empty strings can lead the chunk loader to infer NaN type for categorical data
-y = pd.read_csv(data_dir / "labels.csv",low_memory = False) ### Also here
+features = pd.read_parquet(data_dir / "CA_1.parquet")
 
-### Turn object data into categorical data
-for column in X.select_dtypes(include=["object","string"]):
-    X[column] = X[column].astype("category")
+def preprocess(df):
+    X = df.loc[df["d"].str[2:].astype(int) < 1913].sort_values(by=["item_id","date"])
+    y = df.loc[df["d"].str[2:].astype(int) > 1].sort_values(by=["item_id","date"])["sales"]
+    X.drop(columns=["d","date","wm_yr_wk","wday"])
 
-X = X.drop(labels=["d"],axis=1)
+    ### Lags
+    X["lag_3"] = X.groupby("item_id",observed=True)["sales"].shift(3,fill_value=0)
+    X["lag_7"] = X.groupby("item_id",observed=True)["sales"].shift(7,fill_value=0)
+    X["lag_14"] = X.groupby("item_id",observed=True)["sales"].shift(14,fill_value=0)
+    X["lag_21"] = X.groupby("item_id",observed=True)["sales"].shift(21,fill_value=0)
+    X["lag_28"] = X.groupby("item_id",observed=True)["sales"].shift(28,fill_value=0)
     
-model = test_against_baseline(X,y,make_model(),baseline1)
+    return X,y
+
+X,y = preprocess(features)
+test_against_baseline(X,y,make_model(),baseline1)

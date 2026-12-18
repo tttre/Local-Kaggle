@@ -21,8 +21,6 @@ data_dir = next(
     (path for path in candidates if all((path / name).is_file() for name in required_files)),
     None,
 )
-if data_dir is None:
-    raise FileNotFoundError("Place the M5 CSVs in M5 Forecasting/data.")
 
 # List the available input files.
 for path in sorted(data_dir.glob("*.csv")):
@@ -33,6 +31,24 @@ sales_val = pd.read_csv(data_dir / "sales_train_validation.csv")
 sales_eval = pd.read_csv(data_dir / "sales_train_evaluation.csv")
 sell_prices = pd.read_csv(data_dir / "sell_prices.csv")
 
+def fetch_data(store_id):
+    features = []
+    df = sales_val.loc[sales_val["store_id"]==store_id]
+    df = sales_val.melt(
+        id_vars = ["item_id", "store_id"],
+        value_vars = sales_val.columns[sales_val.columns.str.startswith("d_")],
+        var_name="d",
+        value_name="sales",
+    )
+
+    df = df.loc[df["store_id"]==store_id]
+    df = pd.merge(left=df,right=calendar,how="left",left_on="d",right_on="d")
+
+    for column in df.select_dtypes(include=["object","string"]):
+        df[column] = df[column].astype("category")
+
+    df.to_parquet(data_dir / f"{store_id}.parquet",index=False)
+    
 def single_day_fetch_data(state):
     feature_matrix = []
     labels = []
@@ -57,6 +73,8 @@ def single_day_fetch_data(state):
         "event_name_1", "event_type_1",
         "event_name_2", "event_type_2", "snap", "sales"
     ]
+
+    
     for day in tqdm(days[:-1]):
         cal = calendar_by_day.loc[day]
         week = cal["wm_yr_wk"]
@@ -91,4 +109,4 @@ def single_day_fetch_data(state):
 
     print(f"Saved dataframes to as csv")
     
-single_day_fetch_data("CA")
+fetch_data("CA_1")
