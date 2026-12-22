@@ -13,7 +13,6 @@ def make_model():
 
 
 def persistence(X):
-    """Predict tomorrow's sales by repeating today's sales."""
     return X["sales"]
 
 
@@ -25,7 +24,6 @@ def scores(actual, predicted):
 
 
 def test_against_baseline(model, baseline, X, y):
-    """Score an already fitted model and the baseline on the same examples."""
     model_predictions = model.predict(X)
     baseline_predictions = baseline(X)
 

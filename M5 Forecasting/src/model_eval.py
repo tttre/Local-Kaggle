@@ -1,40 +1,30 @@
 """Compare feature groups on validation, then test the best next-day forecaster."""
 
+from itertools import combinations
 from pathlib import Path
-
 import pandas as pd
 
 # Support both running this file directly and importing it from tests.
-if __package__:
-    from .feature_engineering import SERIES, chronological_split, constructXy, preprocess
-    from .model import make_model, persistence, test_against_baseline
-else:
-    from feature_engineering import SERIES, chronological_split, constructXy, preprocess
-    from model import make_model, persistence, test_against_baseline
+from feature_engineering import SERIES, chronological_split, constructXy, preprocess
+from model import make_model, persistence, test_against_baseline
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LONG = (28, 56)
+SHORT = (1,2,3,4,5,6,13,20)
+LONG = (27, 55)
 GROUPS = {
-    "A": [("sales", LONG)],
-    "B": [(name, LONG) for name in ("weekday", "month", "year")],
-    "C1": [(name, LONG) for name in ("event_name_1", "event_type_1", "event_name_2", "event_type_2")],
-    "C2": [(name, LONG) for name in ("snap_TX", "snap_CA", "snap_WI")],
-    "D": [("sales", (1, 2, 3, 4, 5, 6, 7, 14))],
+    "A": [("sales", SHORT)],
+    "B": [("sales", LONG)],
+    "C": [(name, SHORT) for name in ("weekday", "month", "year","event_name_1", "event_type_1", "event_name_2", "event_type_2")],
+    "D": [(name, LONG) for name in ("weekday", "month", "year","event_name_1", "event_type_1", "event_name_2", "event_type_2")]
 }
 
 # Each experiment adds these lag groups to the same current-day features.
 EXPERIMENTS = [
-    (),
-    ("A",),
-    ("D",),
-    ("A", "B"),
-    ("A", "C1"),
-    ("A", "C2"),
-    ("A", "D"),
-    ("A", "B", "C1", "C2", "D"),
+    combination
+    for r in range(len(GROUPS) + 1)
+    for combination in combinations(GROUPS, r)
 ]
-
 
 def target_dates(frame):
     """Check that the next row of each product and store really is tomorrow."""
@@ -43,7 +33,7 @@ def target_dates(frame):
     tomorrow_number = tomorrow.str[2:].astype(float)
     consecutive = tomorrow_number == today_number + 1
     if not (consecutive | tomorrow.isna()).all():
-        raise ValueError("Expected one row per consecutive day for each store and item.")
+        raise ValueError("Data Anomaly in Dates")
     return tomorrow.to_frame()
 
 
@@ -95,14 +85,16 @@ def run_ablation(df):
         columns = feature_columns(X, groups)
         print(f"Fitting {name} ({len(columns)} features)...", flush=True)
 
+        X_train = X.loc[train.index, columns]
+
         model = make_model()
-        model.fit(X.loc[train.index, columns], y_train)
+        model.fit(X_train, y_train)
 
         X_val = X.loc[validation.index, columns]
         scores, val_baseline = test_against_baseline(model, persistence, X_val, y_val)
         validation_rows.append(result_row("validation", name, len(columns), scores, val_baseline))
         print(f"  RMSE {scores['RMSE']:.5f}   MAE {scores['MAE']:.5f}", flush=True)
-
+        
         if scores["RMSE"] < best_rmse:
             best_rmse = scores["RMSE"]
             best_model = model

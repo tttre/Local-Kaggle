@@ -49,35 +49,40 @@ class AblationTest(unittest.TestCase):
         fitted.fit.assert_not_called()
 
     def test_splits_preserve_history_and_store_boundaries(self):
-        X, y, train, validation, test = prepare_data(sample_sales())
-        self.assertTrue(X.index.equals(y.index))
-        for split, first, last in [(train, 2, 91), (validation, 92, 96), (test, 97, 101)]:
-            self.assertEqual(set(split.d), {f"d_{i}" for i in range(first, last + 1)})
-            self.assertEqual(len(split), 2 * (last - first + 1))
-        first_val = validation.index[validation.d == "d_92"]
-        self.assertEqual(y.loc[first_val].tolist(), [92, 1092])
-        self.assertEqual(X.loc[first_val, "sales"].tolist(), [91, 1091])
-        self.assertEqual(X.loc[first_val, "sales_lag_56"].tolist(), [35, 1035])
-        self.assertEqual(X.sales_lag_28.isna().sum(), 2 * 28)
-        self.assertFalse({"d", "date", "target"} & set(X))
+        train, validation, test = prepare_data(sample_sales())
+        for (X, y), first, last in [(train, 2, 91), (validation, 92, 96), (test, 97, 101)]:
+            self.assertTrue(X.index.equals(y.index))
+            self.assertFalse({"d", "date", "target"} & set(X))
+            # Sales in this fixture encode the target day and store.
+            days = list(range(first, last + 1))
+            self.assertEqual(y.tolist(), days + [day + 1000 for day in days])
+            self.assertEqual(X["sales"].tolist(), (y - 1).tolist())
+
+        X_train, _ = train
+        self.assertEqual(X_train.sales_lag_27.isna().sum(), 2 * 27)
+        for X, y in (validation, test):
+            # Even the first forecast in each store has its full history.
+            self.assertEqual(X["sales_lag_55"].tolist(), (y - 56).tolist())
 
     def test_lag_groups_only_add_requested_features(self):
-        X, *_ = prepare_data(sample_sales())
+        (X, _), _, _ = prepare_data(sample_sales())
         base = set(feature_columns(X, ()))
         self.assertIn("sales", base)
         self.assertEqual(set(feature_columns(X, ("A",))) - base,
-                         {"sales_lag_28", "sales_lag_56"})
-        self.assertEqual(set(feature_columns(X, ("D",))) - base,
-                         {f"sales_lag_{k}" for k in (1, 2, 3, 4, 5, 6, 7, 14)})
+                         {f"sales_lag_{k}" for k in (1, 2, 3, 4, 5, 6, 13, 20)})
+        self.assertEqual(set(feature_columns(X, ("B",))) - base,
+                         {"sales_lag_27", "sales_lag_55"})
 
     def test_changing_tomorrows_sales_cannot_change_todays_features(self):
         data = sample_sales()
-        X, y, _, validation, _ = prepare_data(data)
-        first = validation.index[validation.d == "d_92"]
+        (X_train, y_train), (X_val, y_val), _ = prepare_data(data)
+        first = X_val.drop_duplicates("store_id").index
         data.loc[data.d == "d_92", "sales"] += 500
-        changed_X, changed_y, *_ = prepare_data(data)
-        pd.testing.assert_frame_equal(X.loc[first], changed_X.loc[first])
-        pd.testing.assert_series_equal(y.loc[first] + 500, changed_y.loc[first])
+        (new_X_train, new_y_train), (new_X_val, new_y_val), _ = prepare_data(data)
+        pd.testing.assert_frame_equal(X_train, new_X_train)
+        pd.testing.assert_series_equal(y_train, new_y_train)
+        pd.testing.assert_frame_equal(X_val.loc[first], new_X_val.loc[first])
+        pd.testing.assert_series_equal(y_val.loc[first] + 500, new_y_val.loc[first])
 
     def test_persistence_and_selection(self):
         with redirect_stdout(StringIO()):
