@@ -84,6 +84,7 @@ def run_ablation(df):
         name = "+".join(groups) or "No lags"
         columns = feature_columns(X, groups)
         print(f"Fitting {name} ({len(columns)} features)...", flush=True)
+        print(f"  Features: {', '.join(columns)}", flush=True)
 
         X_train = X.loc[train.index, columns]
 

@@ -23,7 +23,7 @@ def chronological_split(df, size):
 
     # The last target on the left supplies the first inputs on the right.
     cutoff = ordered[n_train]
-    return df.loc[days <= cutoff], df.loc[days >= cutoff]
+    return df.loc[days <= cutoff], df.loc[days > cutoff]
 
 
 def constructXy(df):
