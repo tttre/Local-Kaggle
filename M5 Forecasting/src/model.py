@@ -1,32 +1,34 @@
+from sklearn.metrics import mean_absolute_error, root_mean_squared_error
 from xgboost import XGBRegressor
-import pandas as pd
-import pickle
+
 
 def make_model():
-    model = XGBRegressor(objective = "reg:squarederror", eval_metric = "rmse", enable_categorical=True)
-    return model
-    
-
-def test_against_baseline(X_train,X_eval,X_test,y_train,y_eval,y_test,model,baseline,criterion): ### Comparison against Baseline model.
-    model.fit(
-        X_train,
-        y_train,
-        eval_set=[(X_eval, y_eval)],
-        verbose=False,
+    return XGBRegressor(
+        objective="reg:squarederror",
+        eval_metric="rmse",
+        enable_categorical=True,
+        random_state=42,
+        n_jobs=4,
     )
 
-    test_predictions = model.predict(X_test)
-    baseline_test_predictions = baseline(X_test)
-
-    test_score = criterion(y_test,test_predictions)
-    baseline_test_score = criterion(y_test,baseline_test_predictions)
-    
-    print("TEst Score against Baseline: ", (test_score)/(baseline_test_score))
-
-    with open('model.pkl','wb') as f:
-        pickle.dump(model,f)
-
-    return model
 
 def persistence(X):
+    """Predict tomorrow's sales by repeating today's sales."""
     return X["sales"]
+
+
+def scores(actual, predicted):
+    return {
+        "RMSE": root_mean_squared_error(actual, predicted),
+        "MAE": mean_absolute_error(actual, predicted),
+    }
+
+
+def test_against_baseline(model, baseline, X, y):
+    """Score an already fitted model and the baseline on the same examples."""
+    model_predictions = model.predict(X)
+    baseline_predictions = baseline(X)
+
+    model_scores = scores(y, model_predictions)
+    baseline_scores = scores(y, baseline_predictions)
+    return model_scores, baseline_scores
