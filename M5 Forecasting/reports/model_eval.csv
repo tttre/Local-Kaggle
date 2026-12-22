@@ -1,0 +1,4 @@
+split,variant,features,RMSE,MAE,RMSE_gain_pct,MAE_gain_pct
+validation,Persistence,1,2.71549821,1.20535767,0.00000000,0.00000000
+validation,Rolling mean (7d),1,2.21553462,1.03332426,18.41148650,14.27239562
+validation,A+B,102,2.01636791,0.99713236,25.74593106,17.27498110

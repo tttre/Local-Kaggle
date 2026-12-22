@@ -1,14 +1,25 @@
 SERIES = ["store_id", "item_id"]
 
 
-def preprocess(df, subset):
-    """Add (feature, lags) pairs, with each lag measured back from today."""
+def preprocess(df,calendar,subset):
+    """Add (feature, lags) pairs, with each lag measured causally or anticausally from today."""
     df = df.sort_values([*SERIES, "date"]).drop(columns=["date", "wm_yr_wk", "wday","snap_CA","snap_TX","snap_WI"])
+    
+    calendar = calendar.drop(columns=["date", "wm_yr_wk", "wday","snap_CA","snap_TX","snap_WI"])
+    for column in calendar.select_dtypes(include=["object","string"]):
+        calendar[column] = calendar[column].astype("category")
+    
     groups = df.groupby(SERIES, observed=True, sort=False)
+    ac_calendar = calendar[["d"]].copy()
+
     for feature, lags in subset:
         for lag in lags:
-            df[f"{feature}_lag_{lag}"] = groups[feature].shift(lag)
+            if lag >= 0:
+                df[f"{feature}_lag_{lag}"] = groups[feature].shift(lag)
+            else:
+                ac_calendar[f"{feature}_lag_{lag}"] = calendar[feature].shift(lag)
 
+    df = df.merge(ac_calendar,on="d",how="left")
     return df
 
 

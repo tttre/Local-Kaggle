@@ -16,10 +16,10 @@ def persistence(X):
     return X["sales"]
 
 
-def rolling_mean(X):
+def rolling_mean(X,days):
     """Predict tomorrow from today's sales and the previous six days."""
     sales = X.groupby(["store_id", "item_id"], observed=True, sort=False)["sales"]
-    return sales.transform(lambda series: series.rolling(window=7).mean())
+    return sales.transform(lambda series: series.rolling(window=days).mean())
 
 
 def scores(actual, predicted):
