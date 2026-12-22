@@ -5,8 +5,12 @@ from pathlib import Path
 import pandas as pd
 
 # Support both running this file directly and importing it from tests.
-from feature_engineering import SERIES, chronological_split, constructXy, preprocess
-from model import make_model, persistence, test_against_baseline
+if __package__:
+    from .feature_engineering import SERIES, chronological_split, constructXy, preprocess
+    from .model import make_model, persistence, rolling_mean, test_against_baseline
+else:
+    from feature_engineering import SERIES, chronological_split, constructXy, preprocess
+    from model import make_model, persistence, rolling_mean, test_against_baseline
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -74,12 +78,14 @@ def result_row(split, name, n_features, scores, baseline):
 
 def run_ablation(df):
     X, y, train, validation, test = prepare_data(df)
+    # Keep the previous week's history even for the first forecast of each split.
+    baselines = [persistence(X), rolling_mean(X)]
     y_train = y.loc[train.index]
     y_val = y.loc[validation.index]
     validation_rows = []
     best_rmse = float("inf")
 
-    # 1. Train each candidate and compare it with persistence on validation.
+    # 1. Compare each candidate with both baselines on validation.
     for groups in EXPERIMENTS:
         name = "+".join(groups) or "No lags"
         columns = feature_columns(X, groups)
@@ -92,7 +98,7 @@ def run_ablation(df):
         model.fit(X_train, y_train)
 
         X_val = X.loc[validation.index, columns]
-        scores, val_baseline = test_against_baseline(model, persistence, X_val, y_val)
+        scores, (val_baseline, val_mean) = test_against_baseline(model, baselines, X_val, y_val)
         validation_rows.append(result_row("validation", name, len(columns), scores, val_baseline))
         print(f"  RMSE {scores['RMSE']:.5f}   MAE {scores['MAE']:.5f}", flush=True)
         
@@ -102,16 +108,18 @@ def run_ablation(df):
             best_name = name
             best_columns = columns
 
-    # 2. Compare only the winner with persistence on the final test period.
+    # 2. Evaluate only the winning model on the final test period.
     X_test = X.loc[test.index, best_columns]
     y_test = y.loc[test.index]
-    test_scores, test_baseline = test_against_baseline(best_model, persistence, X_test, y_test)
+    test_scores, (test_baseline, test_mean) = test_against_baseline(best_model, baselines, X_test, y_test)
 
-    # 3. Report the shared baseline once per split.
+    # 3. Report both baselines once per split. Gains stay relative to persistence.
     return pd.DataFrame([
         result_row("validation", "Persistence", 1, val_baseline, val_baseline),
+        result_row("validation", "Rolling mean (7d)", 1, val_mean, val_baseline),
         *validation_rows,
         result_row("test", "Persistence", 1, test_baseline, test_baseline),
+        result_row("test", "Rolling mean (7d)", 1, test_mean, test_baseline),
         result_row("test", best_name, len(best_columns), test_scores, test_baseline),
     ])
 

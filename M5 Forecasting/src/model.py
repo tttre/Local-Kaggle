@@ -16,6 +16,12 @@ def persistence(X):
     return X["sales"]
 
 
+def rolling_mean(X):
+    """Predict tomorrow from today's sales and the previous six days."""
+    sales = X.groupby(["store_id", "item_id"], observed=True, sort=False)["sales"]
+    return sales.transform(lambda series: series.rolling(window=7).mean())
+
+
 def scores(actual, predicted):
     return {
         "RMSE": root_mean_squared_error(actual, predicted),
@@ -23,10 +29,8 @@ def scores(actual, predicted):
     }
 
 
-def test_against_baseline(model, baseline, X, y):
-    model_predictions = model.predict(X)
-    baseline_predictions = baseline(X)
-
-    model_scores = scores(y, model_predictions)
-    baseline_scores = scores(y, baseline_predictions)
+def test_against_baseline(model, baselines, X, y):
+    """Score the model and precomputed forecasts on the same rows."""
+    model_scores = scores(y, model.predict(X))
+    baseline_scores = [scores(y, forecast.loc[y.index]) for forecast in baselines]
     return model_scores, baseline_scores

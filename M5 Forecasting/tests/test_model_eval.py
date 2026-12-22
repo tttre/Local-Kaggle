@@ -40,7 +40,7 @@ class AblationTest(unittest.TestCase):
         fitted = Mock()
         fitted.predict.return_value = [4, 3]
 
-        scores, baseline = model.test_against_baseline(fitted, model.persistence, X, y)
+        scores, [baseline] = model.test_against_baseline(fitted, [model.persistence(X)], X, y)
 
         # Absolute errors are [1, 1] for the model and [3, 4] for persistence.
         self.assertEqual(scores, {"RMSE": 1, "MAE": 1})
@@ -49,23 +49,22 @@ class AblationTest(unittest.TestCase):
         fitted.fit.assert_not_called()
 
     def test_splits_preserve_history_and_store_boundaries(self):
-        train, validation, test = prepare_data(sample_sales())
-        for (X, y), first, last in [(train, 2, 91), (validation, 92, 96), (test, 97, 101)]:
-            self.assertTrue(X.index.equals(y.index))
-            self.assertFalse({"d", "date", "target"} & set(X))
+        X, y, train, validation, test = prepare_data(sample_sales())
+        self.assertTrue(X.index.equals(y.index))
+        self.assertFalse({"d", "date", "target"} & set(X))
+        for split, first, last in [(train, 2, 91), (validation, 92, 96), (test, 97, 101)]:
             # Sales in this fixture encode the target day and store.
             days = list(range(first, last + 1))
-            self.assertEqual(y.tolist(), days + [day + 1000 for day in days])
-            self.assertEqual(X["sales"].tolist(), (y - 1).tolist())
+            self.assertEqual(y.loc[split.index].tolist(), days + [day + 1000 for day in days])
+            self.assertEqual(X.loc[split.index, "sales"].tolist(), (y.loc[split.index] - 1).tolist())
 
-        X_train, _ = train
-        self.assertEqual(X_train.sales_lag_27.isna().sum(), 2 * 27)
-        for X, y in (validation, test):
+        self.assertEqual(X.loc[train.index, "sales_lag_27"].isna().sum(), 2 * 27)
+        for split in (validation, test):
             # Even the first forecast in each store has its full history.
-            self.assertEqual(X["sales_lag_55"].tolist(), (y - 56).tolist())
+            self.assertEqual(X.loc[split.index, "sales_lag_55"].tolist(), (y.loc[split.index] - 56).tolist())
 
     def test_lag_groups_only_add_requested_features(self):
-        (X, _), _, _ = prepare_data(sample_sales())
+        X, *_ = prepare_data(sample_sales())
         base = set(feature_columns(X, ()))
         self.assertIn("sales", base)
         self.assertEqual(set(feature_columns(X, ("A",))) - base,
@@ -75,21 +74,35 @@ class AblationTest(unittest.TestCase):
 
     def test_changing_tomorrows_sales_cannot_change_todays_features(self):
         data = sample_sales()
-        (X_train, y_train), (X_val, y_val), _ = prepare_data(data)
-        first = X_val.drop_duplicates("store_id").index
+        X, y, train, validation, _ = prepare_data(data)
+        first = validation.index[validation.d == "d_92"]
         data.loc[data.d == "d_92", "sales"] += 500
-        (new_X_train, new_y_train), (new_X_val, new_y_val), _ = prepare_data(data)
-        pd.testing.assert_frame_equal(X_train, new_X_train)
-        pd.testing.assert_series_equal(y_train, new_y_train)
-        pd.testing.assert_frame_equal(X_val.loc[first], new_X_val.loc[first])
-        pd.testing.assert_series_equal(y_val.loc[first] + 500, new_y_val.loc[first])
+        new_X, new_y, *_ = prepare_data(data)
+        pd.testing.assert_frame_equal(X.loc[train.index], new_X.loc[train.index])
+        pd.testing.assert_series_equal(y.loc[train.index], new_y.loc[train.index])
+        pd.testing.assert_frame_equal(X.loc[first], new_X.loc[first])
+        pd.testing.assert_series_equal(y.loc[first] + 500, new_y.loc[first])
+        pd.testing.assert_series_equal(model.rolling_mean(X).loc[first], model.rolling_mean(new_X).loc[first])
+
+    def test_rolling_mean_stays_within_each_store_and_item(self):
+        X = pd.DataFrame({
+            "store_id": ["CA_1"] * 14 + ["CA_2"] * 7,
+            "item_id": ["A"] * 7 + ["B"] * 7 + ["A"] * 7,
+            "sales": list(range(1, 8)) + [100] * 7 + [200] * 7,
+        })
+        forecasts = model.rolling_mean(X)
+        self.assertEqual(forecasts.dropna().tolist(), [4, 100, 200])
 
     def test_persistence_and_selection(self):
         with redirect_stdout(StringIO()):
             results = run_ablation(sample_sales())
         baseline = results[results.variant == "Persistence"]
         self.assertTrue((baseline[["RMSE", "MAE"]] == 1).all().all())
-        models = results[results.variant != "Persistence"]
+        rolling = results[results.variant == "Rolling mean (7d)"]
+        self.assertEqual(rolling.split.tolist(), ["validation", "test"])
+        # Both periods are only five days long. The previous week's history is essential.
+        self.assertTrue((rolling[["RMSE", "MAE"]] == 4).all().all())
+        models = results[~results.variant.isin(["Persistence", "Rolling mean (7d)"])]
         val = models[models.split == "validation"]
         self.assertIn("D", val.variant.tolist())
         self.assertIn("A+D", val.variant.tolist())
