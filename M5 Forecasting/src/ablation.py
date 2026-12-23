@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 
 from feature_engineering import SERIES, chronological_split, constructXy, preprocess
-from model import make_model, persistence, rolling_mean, test_against_baseline
+from model import make_model, persistence, rolling_mean, scores
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -68,16 +68,21 @@ def result_row(split, name, n_features, scores, baseline):
     return row
 
 
-def run_ablation(df,calendar):
-    X, y, train, validation, test = prepare_data(df,calendar)
-    # Keep the previous week's history even for the first forecast of each split.
-    baselines = [persistence(X), rolling_mean(X,7), rolling_mean(X,14), rolling_mean(X,28)]
+def run_ablation(df, calendar):
+    X, y, train, validation, _ = prepare_data(df, calendar)
     y_train = y.loc[train.index]
     y_val = y.loc[validation.index]
-    validation_rows = []
-    best_rmse = float("inf")
 
-    # 1. Compare each candidate with both baselines on validation.
+    # All experiments share the same validation targets and baselines.
+    reference = scores(y_val, persistence(X).loc[validation.index])
+    rows = [result_row("validation", "Persistence", 1, reference, reference)]
+
+    for days in (7, 14, 28):
+        # Roll before slicing so the first validation day has its full history.
+        forecast = rolling_mean(X, days).loc[validation.index]
+        baseline_scores = scores(y_val, forecast)
+        rows.append(result_row("validation", f"Rolling mean ({days}d)", 1, baseline_scores, reference))
+
     for groups in EXPERIMENTS:
         name = "+".join(groups) or "No lags"
         columns = feature_columns(X, groups)
@@ -90,31 +95,11 @@ def run_ablation(df,calendar):
         model.fit(X_train, y_train)
 
         X_val = X.loc[validation.index, columns]
-        scores, (val_baseline, val_mean) = test_against_baseline(model, baselines, X_val, y_val)
-        validation_rows.append(result_row("validation", name, len(columns), scores, val_baseline))
-        print(f"  RMSE {scores['RMSE']:.5f}   MAE {scores['MAE']:.5f}", flush=True)
-        
-    #    if scores["RMSE"] < best_rmse:
-    #        best_rmse = scores["RMSE"]
-    #        best_model = model
-    #        best_name = name
-    #        best_columns = columns
+        model_scores = scores(y_val, model.predict(X_val))
+        rows.append(result_row("validation", name, len(columns), model_scores, reference))
+        print(f"  RMSE {model_scores['RMSE']:.5f}   MAE {model_scores['MAE']:.5f}", flush=True)
 
-    # 2. Evaluate only the winning model on the final test period.
-    # X_test = X.loc[test.index, best_columns]
-    # y_test = y.loc[test.index]
-    # test_scores, (test_baseline, test_mean) = test_against_baseline(best_model, baselines, X_test, y_test)
-
-
-    # 3. Report both baselines once per split. Gains stay relative to persistence.
-    #return pd.DataFrame([
-    #    result_row("validation", "Persistence", 1, val_baseline, val_baseline),
-    #    result_row("validation", "Rolling mean (7d)", 1, val_mean, val_baseline),
-    #    *validation_rows,
-    #    result_row("test", "Persistence", 1, test_baseline, test_baseline),
-    #    result_row("test", "Rolling mean (7d)", 1, test_mean, test_baseline),
-    #    result_row("test", best_name, len(best_columns), test_scores, test_baseline),
-    #])
+    return pd.DataFrame(rows)
 
 
 if __name__ == "__main__":
