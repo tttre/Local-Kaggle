@@ -21,6 +21,14 @@ def rolling_mean(X,days):
     sales = X.groupby(["item_id"], observed=True, sort=False)["sales"]
     return sales.transform(lambda series: series.rolling(window=days).mean())
 
+def rolling_variance(X,days):
+    sales = X.groupby(["item_id"], observed=True, sort=False)["sales"]
+    return sales.transform(lambda series: series.rolling(window=days).var())
+
+def rolling_zero_sale_days(X,days):
+    sales = X.groupby(["item_id"], observed=True, sort=False)["sales"]
+    return sales.transform(lambda series: (series == 0).rolling(window=days).sum())
+
 
 def scores(actual, predicted):
     return {

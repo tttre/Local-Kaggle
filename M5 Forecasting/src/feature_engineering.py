@@ -1,3 +1,5 @@
+from model import rolling_mean, rolling_variance, rolling_zero_sale_days
+
 SERIES = ["store_id", "item_id"]
 
 
@@ -10,6 +12,19 @@ def preprocess(df,calendar,subset):
         calendar[column] = calendar[column].astype("category")
     
     groups = df.groupby(SERIES, observed=True, sort=False)
+    
+    df["rolling_mean_7days"] = rolling_mean(df,days=7)
+    df["rolling_variance_7days"] = rolling_variance(df,days=7)
+    df["rolling_num_of_zeros_7days"] = rolling_zero_sale_days(df,days=7)
+
+    df["rolling_mean_14days"] = rolling_mean(df,days=14)
+    df["rolling_variance_14days"] = rolling_variance(df,days=14)
+    df["rolling_num_of_zeros_14days"] = rolling_zero_sale_days(df,days=14)
+
+    df["rolling_mean_28days"] = rolling_mean(df,days=28)
+    df["rolling_variance_7days"] = rolling_variance(df,days=28)
+    df["rolling_num_of_zeros_7days"] = rolling_zero_sale_days(df,days=28)
+
     ac_calendar = calendar[["d"]].copy()
 
     for feature, lags in subset:
