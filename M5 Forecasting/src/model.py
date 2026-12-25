@@ -1,5 +1,6 @@
 from sklearn.metrics import mean_absolute_error, root_mean_squared_error
 from xgboost import XGBRegressor
+import pandas as pd
 
 
 def make_model():
@@ -25,10 +26,21 @@ def rolling_variance(X,days):
     sales = X.groupby(["item_id"], observed=True, sort=False)["sales"]
     return sales.transform(lambda series: series.rolling(window=days).var())
 
-def rolling_zero_sale_days(X,days):
-    sales = X.groupby(["item_id"], observed=True, sort=False)["sales"]
-    return sales.transform(lambda series: (series == 0).rolling(window=days).sum())
+def count_zero_day_sales(series):
+    count = 0
+    l = []
+    for e in series:
+        if e == 0:
+            count += 1
+        else:
+            count = 0
+        l.append(count)
+    return pd.Series(l,index=series.index)
 
+def zerostreak(X):
+    """Return consecutive zero-sales days through today for each store and item."""
+    sales = X.groupby(["store_id", "item_id"], observed=True, sort=False)["sales"]
+    return sales.transform(count_zero_day_sales)
 
 def scores(actual, predicted):
     return {

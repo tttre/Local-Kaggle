@@ -1,4 +1,4 @@
-from model import rolling_mean, rolling_variance, rolling_zero_sale_days
+from model import rolling_mean, rolling_variance, zerostreak
 
 SERIES = ["store_id", "item_id"]
 
@@ -11,13 +11,13 @@ def preprocess(df,calendar,subset):
     for column in calendar.select_dtypes(include=["object","string"]):
         calendar[column] = calendar[column].astype("category")
     
-    groups = df.groupby(SERIES, observed=True, sort=False)
-    
     for days in (7, 14, 28):
         df[f"rolling_mean_{days}days"] = rolling_mean(df, days=days)
         df[f"rolling_variance_{days}days"] = rolling_variance(df, days=days)
-        df[f"rolling_num_of_zeros_{days}days"] = rolling_zero_sale_days(df, days=days)
 
+    df["zerostreak"] = zerostreak(df)
+
+    groups = df.groupby(SERIES, observed=True, sort=False)
     ac_calendar = calendar[["d"]].copy()
 
     for feature, lags in subset:
