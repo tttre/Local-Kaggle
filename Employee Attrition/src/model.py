@@ -18,9 +18,15 @@ CATEGORICAL_FEATURES = ["gender","marital_status","education_level",
 
 def make_primitive_logreg():
     model = Pipeline([("ColTransformer", ColumnTransformer(transformers=[("OHC", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL_FEATURES)],remainder=StandardScaler())),
-        ("LogReg", LogisticRegression(max_iter=1000))
+        ("LogReg", LogisticRegression(max_iter=20000))
     ])
     return model
+
+def make_weighted_class_logreg():
+    weighted_class_model = Pipeline([("ColTransformer", ColumnTransformer(transformers=[("OHC", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL_FEATURES)],remainder=StandardScaler())),
+        ("LogReg", LogisticRegression(max_iter=20000,class_weight="balanced"))])
+
+    return weighted_class_model
 
 def make_xgbclassifier():
     model = XGBClassifier(
@@ -32,10 +38,6 @@ def make_xgbclassifier():
     )
     return model
 
-def fit(model,X,y):
-    model.fit(X,y)
-    return model
-
 def model_eval(model,X,y):
     X_train,X_eval,y_train,y_eval = train_test_split(X,y,test_size=0.2,stratify=y)
     
@@ -44,7 +46,7 @@ def model_eval(model,X,y):
     print("Train Score:",root_mean_squared_error(y_train,model.predict(X_train)))
     print("Test Score:",root_mean_squared_error(y_eval,model.predict(X_eval)))
 
-def submit(model,X_train,y_train,X_test,test_ids,sel):
+def submit(model,X_train,y_train,X_test,test_ids):
     model = model.fit(X_train,y_train)
     probs = model.predict_proba(X_test)[:,1]
 
@@ -65,7 +67,8 @@ if __name__ == "__main__":
     for column in X_train.select_dtypes(include=["object","string"]):
         X_train[column] = X_train[column].astype("category")
         X_test[column] = X_test[column].astype("category")
-    model_eval(make_xgbclassifier(),X_train,y_train)
+
+    submit(make_weighted_class_logreg(),X_train,y_train,X_test,test_ids)
 
     
 
