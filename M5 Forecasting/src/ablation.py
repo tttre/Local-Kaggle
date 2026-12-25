@@ -16,27 +16,12 @@ ACSHORT1 = (-1,-8,-15)
 ACSHORT2 = (-1,-2,-3,-4,-5,-6,-7,-8,-15,-22)
 CALENDAR_TYPES = ("weekday", "month", "year","event_name_1", "event_type_1", "event_name_2", "event_type_2")
 GROUPS = {
-    "A": [("sales", SHORT1)],
-    "B": [("sales", SHORT2)],
-    "C": [(name, SHORT1) for name in CALENDAR_TYPES],
-    "D": [(name, SHORT2) for name in CALENDAR_TYPES],
-    "E": [(name, ACSHORT1) for name in CALENDAR_TYPES],
-    "F": [(name, ACSHORT2) for name in CALENDAR_TYPES],
-    "G": [(name, LONG) for name in CALENDAR_TYPES],
-    "H": [(name, AC) for name in CALENDAR_TYPES],
+    "A": [("sales", SHORT2)] + [(name, ACSHORT2) for name in CALENDAR_TYPES],
 }
 
 # Each experiment adds these lag groups to the same current-day features.
 EXPERIMENTS = [
-    ("B", "G", "F"),       # Reference model (102 features)
-    ("A", "G", "F"),       # Reduce sales lags
-    ("B", "G", "E"),       # Reduce future calendar lags
-    ("B", "G", "H"),       # Limit calendar lookahead to the target day
-    ("B", "F"),            # Remove long calendar lags
-    ("B", "G"),            # Remove future calendar lags
-    ("B", "C", "G", "F"),  # Add selected past calendar lags
-    ("B", "D", "G", "F"),  # Add extensive past calendar lags
-    ("A", "G", "E"),       # Reduce both sales and future calendar lags
+    ("A")
 ]
 
 def target_dates(frame):
@@ -70,8 +55,11 @@ def feature_columns(X, groups):
     columns = [name for name in X if "_lag_" not in name]
     for group in groups:
         for feature, lags in GROUPS[group]:
-            for lag in lags:
-                columns.append(f"{feature}_lag_{lag}")
+            if lags is None:
+                columns.append(feature)
+            else:
+                for lag in lags:
+                    columns.append(f"{feature}_lag_{lag}")
     return columns
 
 

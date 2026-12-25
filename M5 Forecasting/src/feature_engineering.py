@@ -13,21 +13,17 @@ def preprocess(df,calendar,subset):
     
     groups = df.groupby(SERIES, observed=True, sort=False)
     
-    df["rolling_mean_7days"] = rolling_mean(df,days=7)
-    df["rolling_variance_7days"] = rolling_variance(df,days=7)
-    df["rolling_num_of_zeros_7days"] = rolling_zero_sale_days(df,days=7)
-
-    df["rolling_mean_14days"] = rolling_mean(df,days=14)
-    df["rolling_variance_14days"] = rolling_variance(df,days=14)
-    df["rolling_num_of_zeros_14days"] = rolling_zero_sale_days(df,days=14)
-
-    df["rolling_mean_28days"] = rolling_mean(df,days=28)
-    df["rolling_variance_7days"] = rolling_variance(df,days=28)
-    df["rolling_num_of_zeros_7days"] = rolling_zero_sale_days(df,days=28)
+    for days in (7, 14, 28):
+        df[f"rolling_mean_{days}days"] = rolling_mean(df, days=days)
+        df[f"rolling_variance_{days}days"] = rolling_variance(df, days=days)
+        df[f"rolling_num_of_zeros_{days}days"] = rolling_zero_sale_days(df, days=days)
 
     ac_calendar = calendar[["d"]].copy()
 
     for feature, lags in subset:
+        if lags is None:
+            # Rolling features are already computed above.
+            continue
         for lag in lags:
             if lag >= 0:
                 df[f"{feature}_lag_{lag}"] = groups[feature].shift(lag)
