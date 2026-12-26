@@ -12,15 +12,29 @@ def make_model():
         n_jobs=8,
     )
 
+def make_model_RMSE():
+    return XGBRegressor(
+        objective="reg:squarederror",
+        eval_metric="rmse",
+        enable_categorical=True,
+        random_state=42,
+        n_jobs=8,
+    )
+
+
 
 def persistence(X):
     return X["sales"]
-
 
 def rolling_mean(X,days):
     """Predict tomorrow from today's sales and the previous six days."""
     sales = X.groupby(["item_id"], observed=True, sort=False)["sales"]
     return sales.transform(lambda series: series.rolling(window=days).mean())
+
+def rolling_median(X,days):
+    """Predict tomorrow with the trailing median through today."""
+    sales = X.groupby(["item_id"], observed=True, sort=False)["sales"]
+    return sales.transform(lambda series: series.rolling(window=days).median())
 
 def rolling_variance(X,days):
     sales = X.groupby(["item_id"], observed=True, sort=False)["sales"]

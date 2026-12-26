@@ -1,4 +1,4 @@
-from model import rolling_mean, rolling_variance, zerostreak
+from single_day_model import rolling_mean, rolling_variance, zerostreak
 
 SERIES = ["store_id", "item_id"]
 

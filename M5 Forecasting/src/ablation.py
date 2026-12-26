@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 
 from feature_engineering import SERIES, chronological_split, constructXy, preprocess
-from model import make_model, persistence, rolling_mean, scores
+from single_day_model import make_model, persistence, rolling_mean, scores
 
 
 ROOT = Path(__file__).resolve().parents[1]
