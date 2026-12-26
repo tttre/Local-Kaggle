@@ -1,12 +1,17 @@
 from single_day_model import rolling_mean, rolling_variance, zerostreak
+import pandas as pd
 
 SERIES = ["store_id", "item_id"]
 
 
-def preprocess(df,calendar,subset):
+def preprocess(df,calendar,sell_prices,subset):
     """Add (feature, lags) pairs, with each lag measured causally or anticausally from today."""
     df = df.sort_values([*SERIES, "date"]).drop(columns=["date", "wm_yr_wk", "wday","snap_CA","snap_TX","snap_WI"])
     
+    calendar = calendar.sort_values("date")
+    week_by_day = calendar.set_index("d", verify_integrity=True)["wm_yr_wk"]
+    prices = sell_prices.loc[sell_prices["store_id"].isin(df["store_id"].unique())]
+    prices = prices.set_index([*SERIES, "wm_yr_wk"], verify_integrity=True)["sell_price"]
     calendar = calendar.drop(columns=["date", "wm_yr_wk", "wday","snap_CA","snap_TX","snap_WI"])
     for column in calendar.select_dtypes(include=["object","string"]):
         calendar[column] = calendar[column].astype("category")
@@ -18,19 +23,25 @@ def preprocess(df,calendar,subset):
     df["zerostreak"] = zerostreak(df)
 
     groups = df.groupby(SERIES, observed=True, sort=False)
+
     ac_calendar = calendar[["d"]].copy()
 
     for feature, lags in subset:
         if lags is None:
-            # Rolling features are already computed above.
+            # Current-day features are already in df.
             continue
         for lag in lags:
             if lag >= 0:
                 df[f"{feature}_lag_{lag}"] = groups[feature].shift(lag)
+            elif feature == "sell_price":
+                # Group C assumes the future price schedule is known at forecast time.
+                future_week = df["d"].map(week_by_day.shift(lag))
+                keys = pd.MultiIndex.from_arrays([df["store_id"], df["item_id"], future_week])
+                df[f"sell_price_lag_{lag}"] = prices.reindex(keys).to_numpy(dtype="float32")
             else:
                 ac_calendar[f"{feature}_lag_{lag}"] = calendar[feature].shift(lag)
 
-    df = df.merge(ac_calendar,on="d",how="left")
+    df = df.merge(ac_calendar, on="d", how="left", validate="many_to_one")
     return df
 
 

@@ -14,14 +14,23 @@ LONG = (27, 55)
 AC = (-1,)
 ACSHORT1 = (-1,-8,-15)
 ACSHORT2 = (-1,-2,-3,-4,-5,-6,-7,-8,-15,-22)
+ACLONG = (29,57)
 CALENDAR_TYPES = ("weekday", "month", "year","event_name_1", "event_type_1", "event_name_2", "event_type_2")
 GROUPS = {
-    "A": [("sales", SHORT2)] + [(name, ACSHORT2) for name in CALENDAR_TYPES],
+    "A": [("sales", SHORT2)] + [(name, ACSHORT2) for name in CALENDAR_TYPES] + [("sell_price",None)] + [("sell_price",ACSHORT2)] + [("sell_price",SHORT2)],
+    "B": [("sell_price",LONG)],
+    "C": [("sell_price",ACLONG)],
 }
 
 # Each experiment adds these lag groups to the same current-day features.
 EXPERIMENTS = [
-    ("A")
+    ("A",),
+    ("B",),
+    ("C",),
+    ("A", "B"),
+    ("A", "C"),
+    ("B", "C"),
+    ("A", "B", "C"),
 ]
 
 def target_dates(frame):
@@ -35,13 +44,13 @@ def target_dates(frame):
     return tomorrow.to_frame()
 
 
-def prepare_data(df,calendar):
+def prepare_data(df,calendar,sell_prices):
     """Build the lag features once, keeping history across split boundaries."""
     all_lags = []
     for group in GROUPS.values():
         all_lags.extend(group)
 
-    frame = preprocess(df,calendar,all_lags).reset_index(drop=True)
+    frame = preprocess(df,calendar,sell_prices,all_lags).reset_index(drop=True)
     dates = target_dates(frame)
     X, y = constructXy(frame)
 
@@ -52,7 +61,7 @@ def prepare_data(df,calendar):
 
 
 def feature_columns(X, groups):
-    columns = [name for name in X if "_lag_" not in name]
+    columns = [name for name in X if "_lag_" not in name and name != "sell_price"]
     for group in groups:
         for feature, lags in GROUPS[group]:
             if lags is None:
@@ -73,8 +82,8 @@ def result_row(split, name, n_features, scores, baseline):
     return row
 
 
-def run_ablation(df, calendar):
-    X, y, train, validation, _ = prepare_data(df, calendar)
+def run_ablation(df, calendar, sell_prices):
+    X, y, train, validation, _ = prepare_data(df, calendar, sell_prices)
     y_train = y.loc[train.index]
     y_val = y.loc[validation.index]
 
@@ -110,12 +119,13 @@ def run_ablation(df, calendar):
 if __name__ == "__main__":
     features = pd.read_parquet(ROOT / "data" / "CA_1.parquet")
     calendar = pd.read_csv(ROOT / "data" / "calendar.csv")
+    sell_prices = pd.read_csv(ROOT / "data" / "sell_prices.csv")
 
     #Keep numeric lags compact on the full 5.8-million-row panel.
     for column in features.select_dtypes(include="number"):
        features[column] = features[column].astype("float32")
 
-    results = run_ablation(features,calendar)
+    results = run_ablation(features,calendar,sell_prices)
     print("\nPositive gains mean lower error than persistence.")
     print(results.to_string(index=False, float_format="{:.4f}".format))
     output = ROOT / "reports" / "ablation.csv"

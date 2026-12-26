@@ -34,7 +34,7 @@ sell_prices = pd.read_csv(data_dir / "sell_prices.csv")
 def fetch_data(store_id):
     features = []
     df = sales_val.loc[sales_val["store_id"]==store_id]
-    df = sales_val.melt(
+    df = df.melt(
         id_vars = ["item_id", "store_id"],
         value_vars = sales_val.columns[sales_val.columns.str.startswith("d_")],
         var_name="d",
@@ -43,6 +43,9 @@ def fetch_data(store_id):
 
     df = df.loc[df["store_id"]==store_id]
     df = pd.merge(left=df,right=calendar,how="left",left_on="d",right_on="d")
+    df = pd.merge(left=df,right=sell_prices,how="left",on=["wm_yr_wk","item_id","store_id"])
+
+    print(df.head())
 
     for column in df.select_dtypes(include=["object","string"]):
         df[column] = df[column].astype("category")
