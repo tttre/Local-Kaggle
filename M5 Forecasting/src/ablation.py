@@ -17,9 +17,9 @@ ACSHORT2 = (-1,-2,-3,-4,-5,-6,-7,-8,-15,-22)
 ACLONG = (29,57)
 CALENDAR_TYPES = ("weekday", "month", "year","event_name_1", "event_type_1", "event_name_2", "event_type_2")
 GROUPS = {
-    "A": [("sales", SHORT2)] + [(name, ACSHORT2) for name in CALENDAR_TYPES] + [("sell_price",None)] + [("sell_price",ACSHORT2)] + [("sell_price",SHORT2)],
-    "B": [("sell_price",LONG)],
-    "C": [("sell_price",ACLONG)],
+    "A": [("sales", SHORT2)]+ [(name, ACSHORT2) for name in CALENDAR_TYPES],
+    "B": [("sell_price",None)] + [("sell_price",ACSHORT2)],
+    "C": [("sell_price",SHORT2)],
 }
 
 # Each experiment adds these lag groups to the same current-day features.
