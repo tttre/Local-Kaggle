@@ -4,6 +4,8 @@ import pandas as pd
 from pathlib import Path
 from tqdm import tqdm
 
+rng = np.random.default_rng(seed=42)
+
 required_files = (
     "calendar.csv",
     "sales_train_validation.csv",
@@ -31,27 +33,27 @@ sales_val = pd.read_csv(data_dir / "sales_train_validation.csv")
 sales_eval = pd.read_csv(data_dir / "sales_train_evaluation.csv")
 sell_prices = pd.read_csv(data_dir / "sell_prices.csv")
 
-def fetch_data(store_id):
-    features = []
-    df = sales_val.loc[sales_val["store_id"]==store_id]
-    df = df.melt(
+def fetch_data(state):
+    products = sales_val["item_id"].unique()
+    df = sales_val.melt(
         id_vars = ["item_id", "store_id"],
         value_vars = sales_val.columns[sales_val.columns.str.startswith("d_")],
         var_name="d",
         value_name="sales",
     )
-
-    df = df.loc[df["store_id"]==store_id]
+    df = df.loc[df["store_id"].str.startswith(state)]
     df = pd.merge(left=df,right=calendar,how="left",left_on="d",right_on="d")
     df = pd.merge(left=df,right=sell_prices,how="left",on=["wm_yr_wk","item_id","store_id"])
 
-    print(df.head())
+    print(df.shape)
 
     for column in df.select_dtypes(include=["object","string"]):
         df[column] = df[column].astype("category")
 
-    df.to_parquet(data_dir / f"{store_id}.parquet",index=False)
+    df.to_parquet(data_dir / f"features.parquet",index=False)
     
+
+
 def single_day_fetch_data(state):
     feature_matrix = []
     labels = []
@@ -112,4 +114,4 @@ def single_day_fetch_data(state):
 
     print(f"Saved dataframes to as csv")
     
-fetch_data("CA_1")
+fetch_data("CA")

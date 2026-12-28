@@ -59,7 +59,7 @@ def preprocess(df, calendar, subset, calendar_types):
     df["rolling_mean_7days"] = rolling_mean(df, 7)
     df["rolling_variance_7days"] = rolling_variance(df, 7)
     df["rolling_median_7days"] = rolling_median(df, 7)
-    
+
     return df
 
 

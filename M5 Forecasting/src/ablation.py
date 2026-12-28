@@ -46,31 +46,23 @@ GROUPS = {
     "D": [(feature, AC_LAGS) for feature in CALENDAR_TYPES]
 }
 
-# Compare the same historical features with and without the future calendar.
+# C already includes A, and D already includes B. Pick at most one of each pair.
 EXPERIMENTS = [
-    # Single groups
-    ("A",),
-    ("B",),
-    ("C",),
-    ("D",),
-
-    # Pairs
-    ("A", "B"),
-    ("A", "C"),
-    ("A", "D"),
     ("B", "C"),
-    ("B", "D"),
-    ("C", "D"),
-
-    # Triplets
-    ("A", "B", "C"),
-    ("A", "B", "D"),
-    ("A", "C", "D"),
-    ("B", "C", "D"),
-
-    # All groups
-    ("A", "B", "C", "D"),
 ]
+
+
+def model_path(groups):
+    name = "_".join(groups) or "no_lags"
+    return ROOT / "models" / f"ablation_{name}.ubj"
+
+
+def load_data():
+    features = pd.read_parquet(ROOT / "data" / "features.parquet")
+    calendar = pd.read_csv(ROOT / "data" / "calendar.csv")
+    for column in features.select_dtypes(include="number"):
+        features[column] = features[column].astype("float32")
+    return features, calendar
 
 
 def target_dates(frame):
@@ -84,9 +76,13 @@ def target_dates(frame):
     return tomorrow.to_frame()
 
 
-def prepare_data(df, calendar):
+def prepare_data(df, calendar, groups=GROUPS):
     """Build the lag features once, keeping history across split boundaries."""
-    all_lags = [pair for group in GROUPS.values() for pair in group]
+    all_lags = []
+    for group in groups:
+        for pair in GROUPS[group]:
+            if pair not in all_lags:
+                all_lags.append(pair)
     frame = preprocess(df, calendar, all_lags, CALENDAR_TYPES)
     dates = target_dates(frame)
     X, y = constructXy(frame)
@@ -94,6 +90,10 @@ def prepare_data(df, calendar):
     # Split the days we predict, excluding rows with no known target.
     train, remaining = chronological_split(dates.loc[y.index], 0.90)
     validation, test = chronological_split(remaining, 0.50)
+
+    priced = X.loc[train.index, "target_sell_price"].notna()
+    train = train.loc[priced]
+
     return X, y, train, validation, test
 
 
@@ -105,7 +105,8 @@ def feature_columns(X, groups):
                 columns.append(feature)
             else:
                 columns.extend(lag_name(feature, spec) for spec in lags)
-    return columns
+    # Keep the first occurrence if a custom combination overlaps.
+    return list(dict.fromkeys(columns))
 
 
 def result_row(split, name, n_features, scores, baseline):
@@ -119,7 +120,8 @@ def result_row(split, name, n_features, scores, baseline):
 
 
 def run_ablation(df, calendar):
-    X, y, train, validation, _ = prepare_data(df, calendar)
+    active_groups = dict.fromkeys(group for groups in EXPERIMENTS for group in groups)
+    X, y, train, validation, _ = prepare_data(df, calendar, active_groups)
     y_train = y.loc[train.index]
     y_val = y.loc[validation.index]
 
@@ -145,6 +147,10 @@ def run_ablation(df, calendar):
 
         X_val = X.loc[validation.index, columns]
         model_scores = scores(y_val, model.predict(X_val))
+        path = model_path(groups)
+        path.parent.mkdir(exist_ok=True)
+        model.save_model(path)
+        print(f"  Saved {path}", flush=True)
         rows.append(result_row("validation", name, len(columns), model_scores, reference))
         print(f"  RMSE {model_scores['RMSE']:.5f}   MAE {model_scores['MAE']:.5f}", flush=True)
 
@@ -152,13 +158,7 @@ def run_ablation(df, calendar):
 
 
 if __name__ == "__main__":
-    features = pd.read_parquet(ROOT / "data" / "CA_1.parquet")
-    calendar = pd.read_csv(ROOT / "data" / "calendar.csv")
-
-    # Historical prices are already in the parquet file.
-    for column in features.select_dtypes(include="number"):
-        features[column] = features[column].astype("float32")
-
+    features, calendar = load_data()
     results = run_ablation(features, calendar)
     print("\nPositive gains mean lower error than persistence.")
     print(results.to_string(index=False, float_format="{:.4f}".format))

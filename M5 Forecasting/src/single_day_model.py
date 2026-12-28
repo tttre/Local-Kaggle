@@ -28,20 +28,20 @@ def persistence(X):
 
 def rolling_mean(X,days):
     """Predict tomorrow from today's sales and the previous six days."""
-    sales = X.groupby(["item_id"], observed=True, sort=False)["sales"]
+    sales = X.groupby(["store_id","item_id"], observed=True, sort=False)["sales"]
     return sales.transform(lambda series: series.rolling(window=days).mean())
 
 def rolling_median(X,days):
     """Predict tomorrow with the trailing median through today."""
-    sales = X.groupby(["item_id"], observed=True, sort=False)["sales"]
+    sales = X.groupby(["store_id","item_id"], observed=True, sort=False)["sales"]
     return sales.transform(lambda series: series.rolling(window=days).median())
 
 def rolling_variance(X,days):
-    sales = X.groupby(["item_id"], observed=True, sort=False)["sales"]
+    sales = X.groupby(["store_id","item_id"], observed=True, sort=False)["sales"]
     return sales.transform(lambda series: series.rolling(window=days).var())
 
 def rolling_zero_freq(X,days):
-    sales = X.groupby(["item_id"], observed=True, sort=False)["sales"]
+    sales = X.groupby(["store_id","item_id"], observed=True, sort=False)["sales"]
     return sales.transform(lambda series: series.eq(0).rolling(days).mean())
 
 def count_zero_day_sales(series):

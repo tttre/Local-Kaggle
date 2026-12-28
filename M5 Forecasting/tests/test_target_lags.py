@@ -1,9 +1,14 @@
 import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import pandas as pd
 
-from ablation import CALENDAR_TYPES, feature_columns, prepare_data
+from ablation import CALENDAR_TYPES, EXPERIMENTS, feature_columns, model_path, prepare_data, run_ablation
 from feature_engineering import constructXy, preprocess
+from single_day_model import make_model, scores
 
 
 class TargetLagTest(unittest.TestCase):
@@ -64,8 +69,58 @@ class TargetLagTest(unittest.TestCase):
         self.assertAlmostEqual(before["rolling_zero_freq_7days"].iloc[-1], 3 / 7)
         pd.testing.assert_frame_equal(before, after)
 
-    def test_group_a_selects_each_lag_once(self):
-        columns = feature_columns(self.X, ("A",))
+    def test_eight_supported_combinations_select_distinct_feature_sets(self):
+        combinations = ["A", "B", "C", "D", "AB", "AD", "BC", "CD"]
+        selections = set()
+        for groups in combinations:
+            with self.subTest(groups=groups):
+                columns = feature_columns(self.X, groups)
+                for split in self.splits[:2]:
+                    self.assertTrue(self.X.loc[split.index, columns].columns.is_unique)
+                selections.add(frozenset(columns))
+        self.assertEqual(len(selections), 8)
+
+    def test_configured_experiments_are_distinct(self):
+        self.assertTrue(EXPERIMENTS)
+        selections = {frozenset(feature_columns(self.X, groups)) for groups in EXPERIMENTS}
+        self.assertEqual(len(selections), len(EXPERIMENTS))
+
+    def test_saved_model_reproduces_validation_scores(self):
+        groups = ("B", "C")
+        calendar = self.calendar.iloc[:60].copy()
+        # XGBoost needs at least one category even for rare events.
+        calendar.loc[0, ["event_name_2", "event_type_2"]] = ["holiday", "test"]
+        sales = calendar.assign(store_id="CA_1", item_id="A", sales=calendar.index % 5, sell_price=1.0)
+        for column in sales.select_dtypes(include=["object", "string"]):
+            sales[column] = sales[column].astype("category")
+
+        with (
+            TemporaryDirectory() as tmp,
+            patch("ablation.ROOT", Path(tmp)),
+            patch("ablation.EXPERIMENTS", [groups]),
+            redirect_stdout(None),
+        ):
+            report = run_ablation(sales, calendar).set_index("variant")
+            path = model_path(groups)
+            self.assertEqual(path.parent, Path(tmp) / "models")
+            model = make_model()
+            model.load_model(path)
+
+        X, y, _, validation, _ = prepare_data(sales, calendar)
+        columns = feature_columns(X, groups)
+        self.assertEqual(model.feature_names_in_.tolist(), columns)
+        predictions = model.predict(X.loc[validation.index, columns])
+        for metric, value in scores(y.loc[validation.index], predictions).items():
+            self.assertEqual(value, report.loc["B+C", metric])
+
+    def test_overlapping_groups_select_shared_features_once(self):
+        for subset, full in (("A", "C"), ("B", "D")):
+            with self.subTest(subset=subset, full=full):
+                combined = feature_columns(self.X, (subset, full))
+                self.assertCountEqual(combined, feature_columns(self.X, (full,)))
+
+    def test_group_c_selects_each_lag_once(self):
+        columns = feature_columns(self.X, ("C",))
         self.assertEqual(len(columns), len(set(columns)))
         self.assertTrue(set(columns).issubset(self.X.columns))
         self.assertFalse({"date", "d"}.intersection(columns))
@@ -73,7 +128,7 @@ class TargetLagTest(unittest.TestCase):
         for feature in ("sales", "sell_price", *CALENDAR_TYPES):
             self.assertEqual(sum(name.startswith(f"{feature}_") for name in lag_columns), 6)
 
-    def test_ac_adds_only_known_calendar_values_from_target_day_onward(self):
+    def test_group_d_adds_only_known_calendar_values_from_target_day_onward(self):
         row = self.X.iloc[self.dates.get_loc("2020-01-30")]
         expected = {
             "days_lag_0": "2020-01-31",
@@ -81,8 +136,8 @@ class TargetLagTest(unittest.TestCase):
             "weeks_lag_-1": "2020-02-07",
             "months_lag_-1": "2020-02-29",
         }
-        base = feature_columns(self.X, ("A",))
-        combined = feature_columns(self.X, ("A", "AC"))
+        base = feature_columns(self.X, ("C",))
+        combined = feature_columns(self.X, ("C", "D"))
         added = [f"{name}_{suffix}" for name in CALENDAR_TYPES for suffix in expected]
         self.assertEqual(len(combined) - len(base), 63)
         self.assertCountEqual(combined, base + added)
