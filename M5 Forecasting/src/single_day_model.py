@@ -40,6 +40,10 @@ def rolling_variance(X,days):
     sales = X.groupby(["item_id"], observed=True, sort=False)["sales"]
     return sales.transform(lambda series: series.rolling(window=days).var())
 
+def rolling_zero_freq(X,days):
+    sales = X.groupby(["item_id"], observed=True, sort=False)["sales"]
+    return sales.transform(lambda series: series.eq(0).rolling(days).mean())
+
 def count_zero_day_sales(series):
     count = 0
     l = []

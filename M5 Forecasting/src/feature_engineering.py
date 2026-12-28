@@ -1,47 +1,65 @@
-from single_day_model import rolling_mean, rolling_variance, zerostreak
 import pandas as pd
+
+from single_day_model import rolling_mean, rolling_median, rolling_variance, rolling_zero_freq, zerostreak
 
 SERIES = ["store_id", "item_id"]
 
 
-def preprocess(df,calendar,sell_prices,subset):
-    """Add (feature, lags) pairs, with each lag measured causally or anticausally from today."""
-    df = df.sort_values([*SERIES, "date"]).drop(columns=["date", "wm_yr_wk", "wday","snap_CA","snap_TX","snap_WI"])
-    
-    calendar = calendar.sort_values("date")
-    week_by_day = calendar.set_index("d", verify_integrity=True)["wm_yr_wk"]
-    prices = sell_prices.loc[sell_prices["store_id"].isin(df["store_id"].unique())]
-    prices = prices.set_index([*SERIES, "wm_yr_wk"], verify_integrity=True)["sell_price"]
-    calendar = calendar.drop(columns=["date", "wm_yr_wk", "wday","snap_CA","snap_TX","snap_WI"])
-    for column in calendar.select_dtypes(include=["object","string"]):
-        calendar[column] = calendar[column].astype("category")
-    
-    for days in (7, 14, 28):
-        df[f"rolling_mean_{days}days"] = rolling_mean(df, days=days)
-        df[f"rolling_variance_{days}days"] = rolling_variance(df, days=days)
+def lag_name(feature, spec):
+    """Use the same column name when creating and selecting a lag."""
+    (unit, lag), = spec.items()
+    return f"{feature}_{unit}_lag_{lag}"
 
-    df["zerostreak"] = zerostreak(df)
 
-    groups = df.groupby(SERIES, observed=True, sort=False)
+def lag_offset(spec):
+    """Use dedicated day and week offsets and calendar arithmetic for months and years."""
+    if "days" in spec:
+        return pd.offsets.Day(spec["days"])
+    if "weeks" in spec:
+        return pd.offsets.Week(spec["weeks"])
+    return pd.DateOffset(**spec)
 
-    ac_calendar = calendar[["d"]].copy()
+
+def preprocess(df, calendar, subset, calendar_types):
+    """Forecast tomorrow using sales through today, the calendar and tomorrow's known price."""
+    df = (
+        df.drop(columns=["wm_yr_wk", "wday", "snap_CA", "snap_TX", "snap_WI"])
+        .astype({"date": "datetime64[ns]"})
+        .sort_values([*SERIES, "date"])
+    )
+    history = df.set_index([*SERIES, "date"], verify_integrity=True)
+    target_dates = df["date"] + pd.offsets.Day(1)
+
+    # Assumes tomorrow's price is known when we make the forecast.
+    df["target_sell_price"] = df.groupby(SERIES, observed=True, sort=False)["sell_price"].shift(-1)
+
+    cal = calendar.astype({"date": "datetime64[ns]"}).set_index("date", verify_integrity=True)
+    strings = cal.select_dtypes(include=["object", "string"]).columns
+    cal[strings] = cal[strings].astype("category")
+    calendar_targets = cal.index + pd.offsets.Day(1)
+    calendar_lags = cal[["d"]].copy()
 
     for feature, lags in subset:
-        if lags is None:
-            # Current-day features are already in df.
-            continue
-        for lag in lags:
-            if lag >= 0:
-                df[f"{feature}_lag_{lag}"] = groups[feature].shift(lag)
-            elif feature == "sell_price":
-                # Group C assumes the future price schedule is known at forecast time.
-                future_week = df["d"].map(week_by_day.shift(lag))
-                keys = pd.MultiIndex.from_arrays([df["store_id"], df["item_id"], future_week])
-                df[f"sell_price_lag_{lag}"] = prices.reindex(keys).to_numpy(dtype="float32")
-            else:
-                ac_calendar[f"{feature}_lag_{lag}"] = calendar[feature].shift(lag)
+        for spec in lags or ():
+            name = lag_name(feature, spec)
+            offset = lag_offset(spec)
+            if feature in calendar_types:
+                calendar_lags[name] = cal[feature].reindex(calendar_targets - offset).array
+                continue
 
-    df = df.merge(ac_calendar, on="d", how="left", validate="many_to_one")
+            dates = target_dates - offset
+            if (dates >= target_dates).any():
+                raise ValueError(f"{feature} must come from before the forecast date")
+            keys = pd.MultiIndex.from_arrays([df["store_id"], df["item_id"], dates])
+            df[name] = history[feature].reindex(keys).array
+
+    df = df.drop(columns="date").merge(calendar_lags, on="d", how="left", validate="many_to_one")
+    df["zerostreak"] = zerostreak(df)
+    df["rolling_zero_freq_7days"] = rolling_zero_freq(df, 7)
+    df["rolling_mean_7days"] = rolling_mean(df, 7)
+    df["rolling_variance_7days"] = rolling_variance(df, 7)
+    df["rolling_median_7days"] = rolling_median(df, 7)
+    
     return df
 
 

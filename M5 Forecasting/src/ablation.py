@@ -1,37 +1,77 @@
-from itertools import product
 from pathlib import Path
+
 import pandas as pd
 
-from feature_engineering import SERIES, chronological_split, constructXy, preprocess
-from single_day_model import make_model, persistence, rolling_mean, scores
+from feature_engineering import SERIES, chronological_split, constructXy, lag_name, preprocess
+from single_day_model import make_model, persistence, rolling_median, scores
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
-SHORT1 = (1,6,13)
-SHORT2 = (1,2,3,4,5,6,13,20)
-LONG = (27, 55)
-AC = (-1,)
-ACSHORT1 = (-1,-8,-15)
-ACSHORT2 = (-1,-2,-3,-4,-5,-6,-7,-8,-15,-22)
-ACLONG = (29,57)
-CALENDAR_TYPES = ("weekday", "month", "year","event_name_1", "event_type_1", "event_name_2", "event_type_2")
+CALENDAR_TYPES = (
+    "weekday", "month", "year", "event_name_1", "event_type_1", "event_name_2", "event_type_2",
+)
+
+CALENDAR_TYPES_SHORT = (
+    "event_name_1","event_name_2"
+)
+
+# Positive lags look back from the forecast date.
+LAGS = [
+    {"days": 3},
+    {"weeks": 1},
+    {"weeks": 2},
+    {"weeks": 3},
+    {"months": 1},
+    {"years": 1},
+]
+
+# Lag 0 is the forecast date. Negative lags look ahead in the known calendar.
+AC_LAGS = [
+    {"days": 0},
+    {"days": -1},
+    {"days": -2},
+    {"days": -3},
+    {"days": -4},
+    {"days": -5},
+    {"days": -6},
+    {"weeks": -1},
+    {"months": -1},
+]
+
 GROUPS = {
-    "A": [("sales", SHORT2)]+ [(name, ACSHORT2) for name in CALENDAR_TYPES],
-    "B": [("sell_price",None)] + [("sell_price",ACSHORT2)],
-    "C": [("sell_price",SHORT2)],
+    "A": [(feature, LAGS) for feature in ("sales", "sell_price", *CALENDAR_TYPES_SHORT)],
+    "B": [(feature, AC_LAGS) for feature in CALENDAR_TYPES_SHORT],
+    "C": [(feature, LAGS) for feature in ("sales", "sell_price", *CALENDAR_TYPES)],
+    "D": [(feature, AC_LAGS) for feature in CALENDAR_TYPES]
 }
 
-# Each experiment adds these lag groups to the same current-day features.
+# Compare the same historical features with and without the future calendar.
 EXPERIMENTS = [
+    # Single groups
     ("A",),
     ("B",),
     ("C",),
+    ("D",),
+
+    # Pairs
     ("A", "B"),
     ("A", "C"),
+    ("A", "D"),
     ("B", "C"),
+    ("B", "D"),
+    ("C", "D"),
+
+    # Triplets
     ("A", "B", "C"),
+    ("A", "B", "D"),
+    ("A", "C", "D"),
+    ("B", "C", "D"),
+
+    # All groups
+    ("A", "B", "C", "D"),
 ]
+
 
 def target_dates(frame):
     """Check that the next row of each product and store really is tomorrow."""
@@ -44,13 +84,10 @@ def target_dates(frame):
     return tomorrow.to_frame()
 
 
-def prepare_data(df,calendar,sell_prices):
+def prepare_data(df, calendar):
     """Build the lag features once, keeping history across split boundaries."""
-    all_lags = []
-    for group in GROUPS.values():
-        all_lags.extend(group)
-
-    frame = preprocess(df,calendar,sell_prices,all_lags).reset_index(drop=True)
+    all_lags = [pair for group in GROUPS.values() for pair in group]
+    frame = preprocess(df, calendar, all_lags, CALENDAR_TYPES)
     dates = target_dates(frame)
     X, y = constructXy(frame)
 
@@ -61,14 +98,13 @@ def prepare_data(df,calendar,sell_prices):
 
 
 def feature_columns(X, groups):
-    columns = [name for name in X if "_lag_" not in name and name != "sell_price"]
+    columns = [name for name in X if "_lag_" not in name]
     for group in groups:
         for feature, lags in GROUPS[group]:
             if lags is None:
                 columns.append(feature)
             else:
-                for lag in lags:
-                    columns.append(f"{feature}_lag_{lag}")
+                columns.extend(lag_name(feature, spec) for spec in lags)
     return columns
 
 
@@ -82,8 +118,8 @@ def result_row(split, name, n_features, scores, baseline):
     return row
 
 
-def run_ablation(df, calendar, sell_prices):
-    X, y, train, validation, _ = prepare_data(df, calendar, sell_prices)
+def run_ablation(df, calendar):
+    X, y, train, validation, _ = prepare_data(df, calendar)
     y_train = y.loc[train.index]
     y_val = y.loc[validation.index]
 
@@ -91,11 +127,10 @@ def run_ablation(df, calendar, sell_prices):
     reference = scores(y_val, persistence(X).loc[validation.index])
     rows = [result_row("validation", "Persistence", 1, reference, reference)]
 
-    for days in (7, 14, 28):
-        # Roll before slicing so the first validation day has its full history.
-        forecast = rolling_mean(X, days).loc[validation.index]
-        baseline_scores = scores(y_val, forecast)
-        rows.append(result_row("validation", f"Rolling mean ({days}d)", 1, baseline_scores, reference))
+    # Baseline is rolling median, as I'm comparing to approximated conditional median
+    forecast = rolling_median(X, days=7).loc[validation.index]
+    baseline_scores = scores(y_val, forecast)
+    rows.append(result_row("validation", f"Rolling median (7d)", 1, baseline_scores, reference))
 
     for groups in EXPERIMENTS:
         name = "+".join(groups) or "No lags"
@@ -119,13 +154,12 @@ def run_ablation(df, calendar, sell_prices):
 if __name__ == "__main__":
     features = pd.read_parquet(ROOT / "data" / "CA_1.parquet")
     calendar = pd.read_csv(ROOT / "data" / "calendar.csv")
-    sell_prices = pd.read_csv(ROOT / "data" / "sell_prices.csv")
 
-    #Keep numeric lags compact on the full 5.8-million-row panel.
+    # Historical prices are already in the parquet file.
     for column in features.select_dtypes(include="number"):
-       features[column] = features[column].astype("float32")
+        features[column] = features[column].astype("float32")
 
-    results = run_ablation(features,calendar,sell_prices)
+    results = run_ablation(features, calendar)
     print("\nPositive gains mean lower error than persistence.")
     print(results.to_string(index=False, float_format="{:.4f}".format))
     output = ROOT / "reports" / "ablation.csv"
