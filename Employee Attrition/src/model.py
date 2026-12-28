@@ -4,6 +4,8 @@ from sklearn.preprocessing import OneHotEncoder,StandardScaler
 from sklearn.pipeline import Pipeline
 from sklearn.compose import ColumnTransformer
 from sklearn.metrics import root_mean_squared_error
+from sklearn.naive_bayes import GaussianNB
+from sklearn.ensemble import RandomForestClassifier
 
 from xgboost import XGBClassifier
 
@@ -38,6 +40,19 @@ def make_xgbclassifier():
     )
     return model
 
+def make_gaussian_nb():
+    model = Pipeline([("ColTransformer", ColumnTransformer(transformers=[("OHC", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL_FEATURES)],remainder=StandardScaler())),
+        ("Gaussian_NB", GaussianNB())
+    ])
+    return model
+
+def make_unweighted_randomforest():
+    model = Pipeline([("ColTransformer", ColumnTransformer(transformers=[("OHC", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL_FEATURES)],remainder=StandardScaler())),
+        ("RandForest", RandomForestClassifier(n_estimators=100,criterion="gini",max_depth=50,min_samples_leaf=20,max_features="sqrt",bootstrap = True, random_state=42, n_jobs=-1))
+    ])
+    return model
+
+
 def model_eval(model,X,y):
     X_train,X_eval,y_train,y_eval = train_test_split(X,y,test_size=0.2,stratify=y)
     
@@ -68,7 +83,7 @@ if __name__ == "__main__":
         X_train[column] = X_train[column].astype("category")
         X_test[column] = X_test[column].astype("category")
 
-    submit(make_weighted_class_logreg(),X_train,y_train,X_test,test_ids)
+    submit(make_unweighted_randomforest(),X_train,y_train,X_test,test_ids)
 
     
 
