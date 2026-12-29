@@ -32,7 +32,7 @@ def fetch_data():
                "business_travel_days_per_year","training_hours","manager_support_score",
                "burnout_score","engagement_score","work_life_balance_score",
                "performance_rating","last_review_score","gender","marital_status","education_level",
-               "department","job_role","work_mode","uses_ai_tools_at_work"
+               "department","job_role","work_mode","uses_ai_tools_at_work","perceived_ai_job_risk","years_since_promotion"
                ]
     
     target = ["attrition"]

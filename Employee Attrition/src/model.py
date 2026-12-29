@@ -5,7 +5,8 @@ from sklearn.pipeline import Pipeline
 from sklearn.compose import ColumnTransformer
 from sklearn.metrics import root_mean_squared_error
 from sklearn.naive_bayes import GaussianNB
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import RandomForestClassifier, StackingClassifier
+from sklearn.multiclass import OneVsRestClassifier
 
 from xgboost import XGBClassifier
 
@@ -18,17 +19,22 @@ CATEGORICAL_FEATURES = ["gender","marital_status","education_level",
                         "department","job_role",
                         "work_mode","uses_ai_tools_at_work"]
 
-def make_primitive_logreg():
+def make_unweighted_logreg():
     model = Pipeline([("ColTransformer", ColumnTransformer(transformers=[("OHC", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL_FEATURES)],remainder=StandardScaler())),
         ("LogReg", LogisticRegression(max_iter=20000))
     ])
     return model
 
-def make_weighted_class_logreg():
+def make_weighted_logreg():
     weighted_class_model = Pipeline([("ColTransformer", ColumnTransformer(transformers=[("OHC", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL_FEATURES)],remainder=StandardScaler())),
         ("LogReg", LogisticRegression(max_iter=20000,class_weight="balanced"))])
 
     return weighted_class_model
+
+def make_stack():
+    estimator_stack = [("xgb",make_xgbclassifier()),("logreg", make_weighted_logreg())]
+    stack = StackingClassifier(estimators=estimator_stack,final_estimator=LogisticRegression(max_iter=1000),cv=5,stack_method="predict_proba")
+    return stack
 
 def make_xgbclassifier():
     model = XGBClassifier(
@@ -37,6 +43,7 @@ def make_xgbclassifier():
         enable_categorical=True,
         random_state=42,
         n_jobs=8,
+        max_depth = 3,
     )
     return model
 
@@ -77,13 +84,11 @@ if __name__ == "__main__":
     test_ids = df_test["id"]
     X_test = df_test.drop(columns=["id"])
 
-    y_train = y_train.map({"No": 0, "Yes": 1})
-
     for column in X_train.select_dtypes(include=["object","string"]):
         X_train[column] = X_train[column].astype("category")
         X_test[column] = X_test[column].astype("category")
 
-    submit(make_unweighted_randomforest(),X_train,y_train,X_test,test_ids)
+    submit(OneVsRestClassifier(make_xgbclassifier()),X_train,y_train,X_test,test_ids)
 
     
 
