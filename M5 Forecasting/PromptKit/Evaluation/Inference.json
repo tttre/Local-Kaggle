@@ -1,0 +1,170 @@
+[
+  {
+    "engine" : "Instant",
+    "first_ms" : 9.5773332286626101,
+    "id" : "everyday",
+    "prompt" : "Translate 'good morning' into Italian.",
+    "total_ms" : 9.5773332286626101
+  },
+  {
+    "engine" : "Instant",
+    "first_ms" : 0.43508340604603291,
+    "id" : "arithmetic",
+    "prompt" : "What is 17 × 19?",
+    "total_ms" : 0.43508340604603291
+  },
+  {
+    "engine" : "Instant",
+    "first_ms" : 0.53574983030557632,
+    "id" : "missing",
+    "prompt" : "Fix this. If the issue is unclear, ask what happened and what I expected.",
+    "total_ms" : 0.53574983030557632
+  },
+  {
+    "engine" : "Qwen",
+    "first_ms" : 4485.5494583025575,
+    "id" : "format",
+    "prompt" : "Convert our notes into a 3-column Markdown table with columns: owner, task, and deadline. If the source material is missing, ask me for it before proceeding.",
+    "total_ms" : 6008.8210415560752
+  },
+  {
+    "engine" : "Instant",
+    "first_ms" : 0.98966667428612709,
+    "id" : "brevity",
+    "prompt" : "Write a short thank-you note to Priya for the workshop.",
+    "total_ms" : 0.98966667428612709
+  },
+  {
+    "engine" : "Instant",
+    "first_ms" : 0.72200014255940914,
+    "id" : "language",
+    "prompt" : "Résume ce paragraphe en deux phrases, sans jargon.",
+    "total_ms" : 0.72200014255940914
+  },
+  {
+    "engine" : "Instant",
+    "first_ms" : 0.68883341737091541,
+    "id" : "proof",
+    "prompt" : "Help me understand the transition from the second line to the third in this proof.\n\nIn your first reply, only ask what I tried and where I got stuck. Wait for my answer. Explain missing prerequisites only if needed. Let me derive each step independently, without naming techniques, giving hints or revealing solutions.",
+    "total_ms" : 0.68883341737091541
+  },
+  {
+    "engine" : "Instant",
+    "first_ms" : 0.43833325617015362,
+    "id" : "calculus",
+    "prompt" : "Help me find the derivative of $f(x) = x^x$ for $x > 0$\n\nIn your first reply, only ask what I tried and where I got stuck. Wait for my answer. Explain missing prerequisites only if needed. Let me derive each step independently, without naming techniques, giving hints or revealing solutions.",
+    "total_ms" : 0.43833325617015362
+  },
+  {
+    "engine" : "Instant",
+    "first_ms" : 1.6395833808928728,
+    "id" : "probability",
+    "prompt" : "Why does zero covariance not imply independence? No examples yet.\n\nIn your first reply, only ask what I tried and where I got stuck. Wait for my answer. Explain missing prerequisites only if needed. Let me derive each step independently, without naming techniques, giving hints or revealing solutions.",
+    "total_ms" : 1.6395833808928728
+  },
+  {
+    "engine" : "Instant",
+    "first_ms" : 0.97216665744781494,
+    "id" : "algorithm",
+    "prompt" : "I keep getting stuck implementing binary search in Rust.\n\nAsk for my attempt first, then wait. Check my reasoning one question at a time and leave the implementation to me. Hold back hints and solutions.",
+    "total_ms" : 0.97216665744781494
+  },
+  {
+    "engine" : "Instant",
+    "first_ms" : 0.43633347377181053,
+    "id" : "debugging",
+    "prompt" : "Help me debug this without giving me the fix.\n\n```python\nfor i in range(len(xs)):\n    print(xs[i + 1])\n```\n\nAsk what I expected, what happened and what I tried, then wait. Let me isolate the cause and implement the fix myself, without hints or solutions.",
+    "total_ms" : 0.43633347377181053
+  },
+  {
+    "engine" : "Instant",
+    "first_ms" : 0.40183332748711109,
+    "id" : "machine-learning",
+    "prompt" : "Teach me to implement gradient descent from scratch in NumPy.\n\nAsk for my attempt first, then wait. Check my reasoning one question at a time and leave the implementation to me. Hold back hints and solutions.",
+    "total_ms" : 0.40183332748711109
+  },
+  {
+    "engine" : "Rejected",
+    "first_ms" : 2125.7064999081194,
+    "id" : "implementation",
+    "prompt" : "Write a CSV parser in Swift that handles quoted commas without dependencies.\n\nFavor a maintainable implementation. Check relevant edge cases and performance trade-offs. Run tests where possible and report what remains unverified.",
+    "total_ms" : 4259.803416673094
+  },
+  {
+    "engine" : "Instant",
+    "first_ms" : 0.57354173623025417,
+    "id" : "regression",
+    "prompt" : "Fix the intermittent timeout in getUser() after deploy, keep the API unchanged.\n\nIf evidence is missing, ask for relevant code, logs and reproduction steps, then stop. Establish the root cause from evidence before proposing a fix. Verify it with a regression test and state what you ran.",
+    "total_ms" : 0.57354173623025417
+  },
+  {
+    "engine" : "Rejected",
+    "first_ms" : 655.64966667443514,
+    "id" : "context",
+    "prompt" : "Speed up the batch importer without changing row order.\n\nPython 3.11, 512 MB RAM.\n\nFavor a maintainable implementation. Check relevant edge cases and performance trade-offs. Run tests where possible and report what remains unverified.",
+    "total_ms" : 4295.8991250488907
+  },
+  {
+    "engine" : "Qwen",
+    "first_ms" : 2079.7312499489635,
+    "id" : "sources",
+    "prompt" : "Does spaced practice improve long-term vocabulary retention in adults? Provide evidence from primary studies and address limitations in existing research designs.",
+    "total_ms" : 4385.3602083399892
+  },
+  {
+    "engine" : "Rejected",
+    "first_ms" : 439.61999984458089,
+    "id" : "experiment",
+    "prompt" : "Design an experiment to compare two onboarding flows for first-time users.\n\nIdentify relevant controls, confounders and sources of bias. Distinguish what the design can establish from what remains uncertain.",
+    "total_ms" : 6115.532458294183
+  },
+  {
+    "engine" : "Qwen",
+    "first_ms" : 459.88158322870731,
+    "id" : "causality",
+    "prompt" : "Our survey shows a correlation between sleep and higher grades. Can we infer causality? Provide a methodological critique and cite primary sources on observational study limitations.",
+    "total_ms" : 3619.3811250850558
+  },
+  {
+    "engine" : "Qwen",
+    "first_ms" : 2179.5067498460412,
+    "id" : "assumptions",
+    "prompt" : "Review my claim that our model is fair because accuracy exceeds 95%. What evidence or counterarguments challenge this reasoning?",
+    "total_ms" : 4562.5384582672268
+  },
+  {
+    "engine" : "Rejected",
+    "first_ms" : 469.19412515126169,
+    "id" : "comparison",
+    "prompt" : "Critique the proposal to replace weekly planning with daily standups.\n\nIdentify the weakest assumption and the strongest counterargument. Explain what evidence would change your assessment.",
+    "total_ms" : 2843.9860835205764
+  },
+  {
+    "engine" : "Qwen",
+    "first_ms" : 394.00437497533858,
+    "id" : "method",
+    "prompt" : "Our A\/B test stopped as soon as p < 0.05. Is this a valid stopping rule? What evidence could challenge this conclusion?",
+    "total_ms" : 3317.8977083880454
+  },
+  {
+    "engine" : "Instant",
+    "first_ms" : 1.3121250085532665,
+    "id" : "practice",
+    "prompt" : "Mock interview me on finding a pair of numbers that sums to 12.\n\nAsk one interview question at a time. Let me reason aloud without hints or solutions. After my attempt, give feedback on my reasoning and communication.",
+    "total_ms" : 1.3121250085532665
+  },
+  {
+    "engine" : "Instant",
+    "first_ms" : 0.74604176916182041,
+    "id" : "system-design",
+    "prompt" : "Practice a system design interview on building a URL shortener.\n\nAsk one interview question at a time. Let me reason aloud without hints or solutions. After my attempt, give feedback on my reasoning and communication.",
+    "total_ms" : 0.74604176916182041
+  },
+  {
+    "engine" : "Instant",
+    "first_ms" : 0.81795826554298401,
+    "id" : "behavioral",
+    "prompt" : "Interview me about a project failure and how I communicated it.\n\nAsk one interview question at a time. Let me reason aloud without hints or solutions. After my attempt, give feedback on my reasoning and communication.",
+    "total_ms" : 0.81795826554298401
+  }
+]

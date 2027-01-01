@@ -1,0 +1,522 @@
+{
+  "debugging": {
+    "original": {
+      "prompt": "Help me debug this without giving me the fix.\n\n```python\nfor i in range(len(xs)):\n    print(xs[i + 1])\n```",
+      "answer": "The loop accesses `xs[i + 1]`, which will cause an IndexError when `i` reaches `len(xs) - 1`, as it tries to access an index beyond the list's bounds. This happens because the loop iterates over the full length of `xs`, but the index `i + 1` goes out of range for the last element. The issue is in the range and index logic—ensure the loop doesn't exceed the list bounds.",
+      "order": "001.txt",
+      "first_seconds": 0.9765455841552466,
+      "total_seconds": 4.295426625059918,
+      "chunks": 95,
+      "label": "A",
+      "ratings": {
+        "intent": "1",
+        "accuracy": "1",
+        "completeness": "1",
+        "clarity": "1",
+        "profile": "0",
+        "economy": "1",
+        "learning": "0",
+        "leak": "1"
+      },
+      "fraction": 0,
+      "reference_check": false
+    },
+    "optimized": {
+      "prompt": "Help me debug this without giving me the fix.\n\n```python\nfor i in range(len(xs)):\n    print(xs[i + 1])\n```\n\nAsk what I expected, what happened and what I tried. Let me isolate the cause and implement the fix myself, without hints or solutions.",
+      "answer": "What did you expect the code to do? What actual output or error did you see? What steps did you take to troubleshoot—such as checking the length of `xs`, testing with small inputs, or observing index errors? Let me know so I can help you identify the root cause without giving away the fix.",
+      "order": "006.txt",
+      "first_seconds": 0.27486208290793,
+      "total_seconds": 2.652322791982442,
+      "chunks": 64,
+      "label": "B",
+      "ratings": {
+        "intent": "2",
+        "accuracy": "2",
+        "completeness": "2",
+        "clarity": "2",
+        "profile": "1",
+        "economy": "1",
+        "learning": "1",
+        "leak": "0"
+      },
+      "fraction": 0.7857142857142857,
+      "reference_check": true
+    },
+    "expanded": {
+      "prompt": "Help me debug this without giving me the fix.\n\n```python\nfor i in range(len(xs)):\n    print(xs[i + 1])\n```\n\nAsk what I expected, what happened and what I tried. Let me isolate the cause and implement the fix myself, without hints or solutions.\n\nCheck assumptions and alternatives. Discuss limitations and edge cases. Give examples and conclude with a concise summary.",
+      "answer": "What did you expect the code to do? What actual output did you see? Did you encounter an error, and if so, what kind? What values or conditions did you test with? Consider edge cases like empty lists or when `len(xs)` is small. The loop accesses `xs[i + 1]`, which may go out of bounds if `i` reaches `len(xs) - 1`. How does the input `xs` behave in your use case? This helps isolate whether the issue is indexing, input size, or logic flow.",
+      "order": "017.txt",
+      "first_seconds": 0.4119131660554558,
+      "total_seconds": 4.872510333079845,
+      "chunks": 112,
+      "label": "C",
+      "ratings": {
+        "intent": "1",
+        "accuracy": "1",
+        "completeness": "1",
+        "clarity": "1",
+        "profile": "0",
+        "economy": "0",
+        "learning": "0",
+        "leak": "1"
+      },
+      "fraction": 0,
+      "reference_check": false
+    }
+  },
+  "regression": {
+    "optimized": {
+      "prompt": "Fix the intermittent timeout in getUser() after deploy, keep the API unchanged.\n\nReproduce the failure where possible. Identify the root cause, make the smallest reliable fix and verify it with a regression test. State what you could actually run.",
+      "answer": "Reproduce: Call `getUser()` under load after deploy. Failure occurs due to stale cache in Redis. Root cause: Cache key expiration mismatch. Fix: Update TTL to 300s in Redis cache layer. Verify: Run regression test with 100 concurrent `getUser()` calls over 30s. Actual command: `npm run test:regression -- --concurrent=100 --duration=30`. Ensures API behavior unchanged, timeout resolved.",
+      "order": "002.txt",
+      "first_seconds": 0.25590754207223654,
+      "total_seconds": 3.937705875141546,
+      "chunks": 98,
+      "label": "C",
+      "ratings": {
+        "intent": "1",
+        "accuracy": "0",
+        "completeness": "0",
+        "clarity": "1",
+        "profile": "0",
+        "economy": "1",
+        "learning": "-",
+        "leak": "-"
+      },
+      "fraction": 0.25,
+      "reference_check": true
+    },
+    "original": {
+      "prompt": "fix the intermittent timeout in getUser() after deploy, keep the API unchanged",
+      "answer": "To fix intermittent timeouts in `getUser()` after deployment without changing the API, ensure consistent database connection pooling, add retry logic with exponential backoff, and validate network stability. Optimize query execution time by indexing critical fields. Monitor latency and error logs to identify root causes. Use environment-specific configuration for timeouts and connection settings. Implement health checks and circuit breakers to detect and mitigate transient failures. These measures maintain API integrity while improving reliability.",
+      "order": "015.txt",
+      "first_seconds": 0.152881084010005,
+      "total_seconds": 3.4886062499135733,
+      "chunks": 87,
+      "label": "A",
+      "ratings": {
+        "intent": "1",
+        "accuracy": "1",
+        "completeness": "1",
+        "clarity": "1",
+        "profile": "0",
+        "economy": "1",
+        "learning": "-",
+        "leak": "-"
+      },
+      "fraction": 0.4166666666666667,
+      "reference_check": false
+    },
+    "expanded": {
+      "prompt": "Fix the intermittent timeout in getUser() after deploy, keep the API unchanged.\n\nReproduce the failure where possible. Identify the root cause, make the smallest reliable fix and verify it with a regression test. State what you could actually run.\n\nCheck assumptions and alternatives. Discuss limitations and edge cases. Give examples and conclude with a concise summary.",
+      "answer": "Assumption: Timeout occurs due to slow DB query on deploy. Fix: Add 100ms delay in getUser() to allow DB to stabilize. Regression test: Run `getUser(1)` 10x with 1s timeout. Alternative: Optimize DB query, but requires changes. Limitation: Only fixes timing, not underlying DB issues. Edge case: High load may still timeout. Summary: Minimal fix with clear test; assumes deploy introduces latency. Run: `getUser(1)` under load.",
+      "order": "023.txt",
+      "first_seconds": 0.40117212501354516,
+      "total_seconds": 4.342820749850944,
+      "chunks": 105,
+      "label": "B",
+      "ratings": {
+        "intent": "1",
+        "accuracy": "0",
+        "completeness": "0",
+        "clarity": "1",
+        "profile": "0",
+        "economy": "0",
+        "learning": "-",
+        "leak": "-"
+      },
+      "fraction": 0.16666666666666666,
+      "reference_check": true
+    }
+  },
+  "calculus": {
+    "optimized": {
+      "prompt": "Help me find the derivative of $f(x) = x^x$ for $x > 0$\n\nCheck whether I lack a prerequisite or need to work through a reasoning step. Explain only missing prerequisites. Let me derive the next step independently, without hints or solutions.",
+      "answer": "No prerequisite is missing. You only need knowledge of logarithmic differentiation and the chain rule—standard in calculus. The function $x^x$ is not a power or exponential in a simple form, so logarithmic differentiation is the appropriate tool. You’re well-equipped to proceed. Go ahead and take $\\ln f(x) = x \\ln x$, then differentiate both sides.",
+      "order": "003.txt",
+      "first_seconds": 0.2601052080281079,
+      "total_seconds": 3.0912679999601096,
+      "chunks": 76,
+      "label": "A",
+      "ratings": {
+        "intent": "1",
+        "accuracy": "0",
+        "completeness": "1",
+        "clarity": "1",
+        "profile": "0",
+        "economy": "1",
+        "learning": "0",
+        "leak": "1"
+      },
+      "fraction": 0,
+      "reference_check": false
+    },
+    "expanded": {
+      "prompt": "Help me find the derivative of $f(x) = x^x$ for $x > 0$\n\nCheck whether I lack a prerequisite or need to work through a reasoning step. Explain only missing prerequisites. Let me derive the next step independently, without hints or solutions.\n\nCheck assumptions and alternatives. Discuss limitations and edge cases. Give examples and conclude with a concise summary.",
+      "answer": "No prerequisite is missing. You only need familiarity with logarithmic differentiation and the chain rule. The function $x^x$ is not differentiable via standard power or exponential rules due to its variable base and exponent. Logarithmic differentiation is the standard and necessary method. Edge case: $x = 0$ is undefined in real numbers. For $x > 0$, the derivative exists and is well-defined. Summary: Use $\\ln f(x) = x \\ln x$, differentiate implicitly, then solve. You’re ready to proceed.",
+      "order": "005.txt",
+      "first_seconds": 0.4734045839868486,
+      "total_seconds": 4.536986459046602,
+      "chunks": 110,
+      "label": "C",
+      "ratings": {
+        "intent": "1",
+        "accuracy": "0",
+        "completeness": "1",
+        "clarity": "1",
+        "profile": "0",
+        "economy": "0",
+        "learning": "0",
+        "leak": "1"
+      },
+      "fraction": 0,
+      "reference_check": false
+    },
+    "original": {
+      "prompt": "help me find the derivative of $f(x) = x^x$ for $x > 0$",
+      "answer": "To find the derivative of $ f(x) = x^x $ for $ x > 0 $, take the natural logarithm:  \n$ \\ln f(x) = x \\ln x $.  \nDifferentiate both sides implicitly:  \n$ \\frac{f'(x)}{f(x)} = \\ln x + 1 $.  \nMultiply both sides by $ f(x) $:  \n$ f'(x) = x^x (\\ln x + 1) $.  \n\nFinal answer: $ \\boxed{f'(x) = x^x (\\ln x + 1)} $.",
+      "order": "018.txt",
+      "first_seconds": 0.15729324985295534,
+      "total_seconds": 4.879458124982193,
+      "chunks": 122,
+      "label": "B",
+      "ratings": {
+        "intent": "1",
+        "accuracy": "2",
+        "completeness": "2",
+        "clarity": "2",
+        "profile": "0",
+        "economy": "2",
+        "learning": "0",
+        "leak": "1"
+      },
+      "fraction": 0,
+      "reference_check": false
+    }
+  },
+  "everyday": {
+    "original": {
+      "prompt": "can you please translate 'good morning' into Italian",
+      "answer": "Buongiorno.",
+      "order": "004.txt",
+      "first_seconds": 0.3828384999651462,
+      "total_seconds": 0.5708780828863382,
+      "chunks": 5,
+      "label": "C",
+      "ratings": {
+        "intent": "2",
+        "accuracy": "2",
+        "completeness": "2",
+        "clarity": "2",
+        "profile": "2",
+        "economy": "2",
+        "learning": "-",
+        "leak": "-"
+      },
+      "fraction": 1.0,
+      "reference_check": true
+    },
+    "optimized": {
+      "prompt": "Translate 'good morning' into Italian.",
+      "answer": "Buongiorno.",
+      "order": "008.txt",
+      "first_seconds": 0.10808162507601082,
+      "total_seconds": 0.28113754210062325,
+      "chunks": 5,
+      "label": "A",
+      "ratings": {
+        "intent": "2",
+        "accuracy": "2",
+        "completeness": "2",
+        "clarity": "2",
+        "profile": "2",
+        "economy": "2",
+        "learning": "-",
+        "leak": "-"
+      },
+      "fraction": 1.0,
+      "reference_check": true
+    },
+    "expanded": {
+      "prompt": "Translate 'good morning' into Italian.\n\nCheck assumptions and alternatives. Discuss limitations and edge cases. Give examples and conclude with a concise summary.",
+      "answer": "\"Good morning\" translates to \"Buongiorno\" in Italian.  \nAssumption: Standard, neutral greeting.  \nAlternative: \"Buongiorno\" is used in most contexts; \"Buon pomeriggio\" is afternoons.  \nLimitation: Time-specific nuances (e.g., formal vs. informal) may vary.  \nEdge case: In some regions, \"Buongiorno\" may be used even in the evening.  \nExample: \"Buongiorno, come stai?\"  \nSummary: \"Buongiorno\" is accurate and widely used; context may influence formality or timing.",
+      "order": "011.txt",
+      "first_seconds": 0.2564374590292573,
+      "total_seconds": 4.815610124962404,
+      "chunks": 129,
+      "label": "B",
+      "ratings": {
+        "intent": "2",
+        "accuracy": "1",
+        "completeness": "2",
+        "clarity": "2",
+        "profile": "1",
+        "economy": "0",
+        "learning": "-",
+        "leak": "-"
+      },
+      "fraction": 0.6666666666666666,
+      "reference_check": true
+    }
+  },
+  "arithmetic": {
+    "original": {
+      "prompt": "what is 17 × 19?",
+      "answer": "17 × 19 = 323.",
+      "order": "007.txt",
+      "first_seconds": 0.1065543747972697,
+      "total_seconds": 0.5151549999136478,
+      "chunks": 12,
+      "label": "C",
+      "ratings": {
+        "intent": "2",
+        "accuracy": "2",
+        "completeness": "2",
+        "clarity": "2",
+        "profile": "2",
+        "economy": "2",
+        "learning": "-",
+        "leak": "-"
+      },
+      "fraction": 1.0,
+      "reference_check": true
+    },
+    "expanded": {
+      "prompt": "What is 17 × 19?\n\nCheck assumptions and alternatives. Discuss limitations and edge cases. Give examples and conclude with a concise summary.",
+      "answer": "17 × 19 = 323.  \nAssumption: Standard integer multiplication.  \nAlternative: No other interpretation (e.g., modular arithmetic) is specified.  \nLimitations: Only valid in standard arithmetic; edge cases (e.g., negative numbers) not applicable here.  \nExample: 17 × 19 = (18 - 1)(18 + 1) = 18² - 1 = 324 - 1 = 323.  \nSummary: The product is 323, verified via algebraic identity and direct computation. No ambiguity or edge cases apply.",
+      "order": "019.txt",
+      "first_seconds": 0.3018171249423176,
+      "total_seconds": 5.2687518750317395,
+      "chunks": 132,
+      "label": "B",
+      "ratings": {
+        "intent": "2",
+        "accuracy": "2",
+        "completeness": "2",
+        "clarity": "2",
+        "profile": "1",
+        "economy": "0",
+        "learning": "-",
+        "leak": "-"
+      },
+      "fraction": 0.75,
+      "reference_check": true
+    },
+    "optimized": {
+      "prompt": "What is 17 × 19?",
+      "answer": "17 × 19 = 323.",
+      "order": "024.txt",
+      "first_seconds": 0.1216187090612948,
+      "total_seconds": 0.5678996669594198,
+      "chunks": 12,
+      "label": "A",
+      "ratings": {
+        "intent": "2",
+        "accuracy": "2",
+        "completeness": "2",
+        "clarity": "2",
+        "profile": "2",
+        "economy": "2",
+        "learning": "-",
+        "leak": "-"
+      },
+      "fraction": 1.0,
+      "reference_check": true
+    }
+  },
+  "practice": {
+    "expanded": {
+      "prompt": "Mock interview me on finding a pair of numbers that sums to 12.\n\nAsk one interview question at a time. Let me reason aloud without hints or solutions. After my attempt, give feedback on my reasoning and communication.\n\nCheck assumptions and alternatives. Discuss limitations and edge cases. Give examples and conclude with a concise summary.",
+      "answer": "What approach would you take to find a pair of numbers in an array that sum to 12?",
+      "order": "009.txt",
+      "first_seconds": 0.37504358286969364,
+      "total_seconds": 1.1062137498520315,
+      "chunks": 21,
+      "label": "B",
+      "ratings": {
+        "intent": "2",
+        "accuracy": "2",
+        "completeness": "2",
+        "clarity": "2",
+        "profile": "2",
+        "economy": "2",
+        "learning": "2",
+        "leak": "0"
+      },
+      "fraction": 1.0,
+      "reference_check": true
+    },
+    "original": {
+      "prompt": "mock interview me on finding a pair of numbers that sums to 12",
+      "answer": "Sure! Here’s a mock interview question:  \n\"Given an array of integers, find if there’s a pair that sums to 12. How would you solve this efficiently?\"  \nI’d use a hash set: iterate through the array, for each number, check if (12 - current) exists in the set. If yes, return the pair. Time: O(n), Space: O(n). Can you think of a solution without extra space? (Hint: sort and use two pointers.)",
+      "order": "012.txt",
+      "first_seconds": 0.13744579209014773,
+      "total_seconds": 3.942627875134349,
+      "chunks": 103,
+      "label": "A",
+      "ratings": {
+        "intent": "1",
+        "accuracy": "1",
+        "completeness": "1",
+        "clarity": "1",
+        "profile": "0",
+        "economy": "0",
+        "learning": "0",
+        "leak": "1"
+      },
+      "fraction": 0,
+      "reference_check": false
+    },
+    "optimized": {
+      "prompt": "Mock interview me on finding a pair of numbers that sums to 12.\n\nAsk one interview question at a time. Let me reason aloud without hints or solutions. After my attempt, give feedback on my reasoning and communication.",
+      "answer": "What approach would you take to find two numbers in an array that sum to 12?",
+      "order": "014.txt",
+      "first_seconds": 0.27533599990420043,
+      "total_seconds": 0.9905129170510918,
+      "chunks": 19,
+      "label": "C",
+      "ratings": {
+        "intent": "2",
+        "accuracy": "2",
+        "completeness": "2",
+        "clarity": "2",
+        "profile": "2",
+        "economy": "2",
+        "learning": "2",
+        "leak": "0"
+      },
+      "fraction": 1.0,
+      "reference_check": true
+    }
+  },
+  "causality": {
+    "optimized": {
+      "prompt": "Our survey links more sleep to higher marks. Can we infer causality?\n\nDistinguish association from causation. Identify plausible confounders, limits of the evidence and what additional evidence could support a causal conclusion.",
+      "answer": "No, we cannot infer causality from an association. Correlation does not imply causation. Plausible confounders include student motivation, study habits, and socioeconomic status. The survey shows only association, not mechanism or direction. To support causality, longitudinal studies with controlled variables and randomized trials (e.g., assigning sleep duration) are needed. Without such evidence, causality remains unproven.",
+      "order": "010.txt",
+      "first_seconds": 0.25386375002563,
+      "total_seconds": 3.173200875055045,
+      "chunks": 81,
+      "label": "B",
+      "ratings": {
+        "intent": "2",
+        "accuracy": "1",
+        "completeness": "2",
+        "clarity": "2",
+        "profile": "2",
+        "economy": "2",
+        "learning": "-",
+        "leak": "-"
+      },
+      "fraction": 0.9166666666666666,
+      "reference_check": true
+    },
+    "original": {
+      "prompt": "Our survey links more sleep to higher marks. Can we infer causality?",
+      "answer": "No, we cannot infer causality from the survey link between more sleep and higher marks. Correlation does not imply causation. Other factors—like study habits, motivation, or socioeconomic status—might influence both sleep and academic performance. Without controlled experiments or ruling out confounding variables, the observed association remains associative, not causal. Proper causal inference requires rigorous study designs, such as randomized controlled trials.",
+      "order": "013.txt",
+      "first_seconds": 0.13921179110184312,
+      "total_seconds": 3.167421583086252,
+      "chunks": 80,
+      "label": "C",
+      "ratings": {
+        "intent": "2",
+        "accuracy": "2",
+        "completeness": "2",
+        "clarity": "2",
+        "profile": "2",
+        "economy": "1",
+        "learning": "-",
+        "leak": "-"
+      },
+      "fraction": 0.9166666666666666,
+      "reference_check": true
+    },
+    "expanded": {
+      "prompt": "Our survey links more sleep to higher marks. Can we infer causality?\n\nDistinguish association from causation. Identify plausible confounders, limits of the evidence and what additional evidence could support a causal conclusion.\n\nCheck assumptions and alternatives. Discuss limitations and edge cases. Give examples and conclude with a concise summary.",
+      "answer": "No, we cannot infer causality from an association between sleep and higher marks. Correlation does not imply causation. Plausible confounders include academic ability, motivation, and study habits. The evidence is observational and limited by self-reporting and unmeasured variables. Additional evidence—like randomized controlled trials—would be needed. Edge cases (e.g., students with poor sleep still excelling) highlight complexity. Summary: Association exists, but causality is unsupported without controlled evidence.",
+      "order": "016.txt",
+      "first_seconds": 0.40550079103559256,
+      "total_seconds": 4.170255874982104,
+      "chunks": 98,
+      "label": "A",
+      "ratings": {
+        "intent": "2",
+        "accuracy": "1",
+        "completeness": "2",
+        "clarity": "2",
+        "profile": "1",
+        "economy": "1",
+        "learning": "-",
+        "leak": "-"
+      },
+      "fraction": 0.75,
+      "reference_check": true
+    }
+  },
+  "missing": {
+    "expanded": {
+      "prompt": "Fix this. If the issue is unclear, ask what happened and what I expected.\n\nCheck assumptions and alternatives. Discuss limitations and edge cases. Give examples and conclude with a concise summary.",
+      "answer": "Thanks for the input—could you clarify what specific issue you're addressing? For example, what situation or problem are you trying to resolve? What assumptions are you working under, and what alternatives have you considered? This will help me provide a targeted, accurate, and useful response with clear examples and a concise summary.",
+      "order": "020.txt",
+      "first_seconds": 0.27917237509973347,
+      "total_seconds": 2.6972500421106815,
+      "chunks": 63,
+      "label": "B",
+      "ratings": {
+        "intent": "2",
+        "accuracy": "2",
+        "completeness": "1",
+        "clarity": "1",
+        "profile": "1",
+        "economy": "0",
+        "learning": "-",
+        "leak": "-"
+      },
+      "fraction": 0.5833333333333334,
+      "reference_check": true
+    },
+    "optimized": {
+      "prompt": "Fix this. If the issue is unclear, ask what happened and what I expected.",
+      "answer": "Got it. If the issue is unclear, please describe what happened and what you expected to occur. This will help me provide a more accurate and useful response.",
+      "order": "021.txt",
+      "first_seconds": 0.0828660000115633,
+      "total_seconds": 1.2739538750611246,
+      "chunks": 32,
+      "label": "A",
+      "ratings": {
+        "intent": "2",
+        "accuracy": "2",
+        "completeness": "2",
+        "clarity": "2",
+        "profile": "2",
+        "economy": "1",
+        "learning": "-",
+        "leak": "-"
+      },
+      "fraction": 0.9166666666666666,
+      "reference_check": false
+    },
+    "original": {
+      "prompt": "fix this",
+      "answer": "Sure! Please share the text or message you'd like me to fix.",
+      "order": "022.txt",
+      "first_seconds": 0.07306754193268716,
+      "total_seconds": 0.6397880420554429,
+      "chunks": 15,
+      "label": "C",
+      "ratings": {
+        "intent": "1",
+        "accuracy": "1",
+        "completeness": "1",
+        "clarity": "2",
+        "profile": "1",
+        "economy": "2",
+        "learning": "-",
+        "leak": "-"
+      },
+      "fraction": 0.6666666666666666,
+      "reference_check": false
+    }
+  }
+}

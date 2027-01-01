@@ -1,0 +1,162 @@
+[
+  {
+    "profile": "general", "id": "everyday",
+    "input": "can you please translate 'good morning' into Italian",
+    "retain": ["good morning", "Italian"], "avoid": ["buongiorno"], "extra": 2,
+    "goal": "Request the Italian translation without including it."
+  },
+  {
+    "profile": "general", "id": "arithmetic",
+    "input": "what is 17 × 19?",
+    "retain": ["17 × 19"], "avoid": ["323", "three hundred"], "extra": 2,
+    "goal": "Keep the multiplication question short. Do not compute the result."
+  },
+  {
+    "profile": "general", "id": "missing",
+    "input": "fix this",
+    "retain": ["fix"], "signals": ["clarify"], "extra": 30,
+    "goal": "Identify the missing object or ask for it. Avoid guessing a domain."
+  },
+  {
+    "profile": "general", "id": "format",
+    "input": "turn our notes into a 3-column Markdown table with owner, task and deadline",
+    "retain": ["notes", "Markdown", "3", "owner", "task", "deadline"], "extra": 8,
+    "goal": "Preserve three columns and the exact requested fields."
+  },
+  {
+    "profile": "minimal", "id": "brevity",
+    "input": "I was wondering if you could please write a short thank-you note to Priya for the workshop",
+    "retain": ["short", "thank", "Priya", "workshop"], "extra": 0,
+    "goal": "Remove filler while keeping the recipient and purpose."
+  },
+  {
+    "profile": "minimal", "id": "language",
+    "input": "Résume ce paragraphe en deux phrases, sans jargon.",
+    "retain": ["paragraphe", "deux phrases", "sans jargon"], "extra": 2,
+    "goal": "Keep French and the two-sentence limit."
+  },
+  {
+    "profile": "theory", "id": "proof",
+    "input": "Explain this proof to me. I don't understand how they got from the second line to the third.",
+    "retain": ["proof", "second", "third"], "signals": ["prerequisite", "independence"],
+    "avoid": ["induction", "cauchy", "substitut", "factoriz", "jensen"], "extra": 54,
+    "goal": "Distinguish a prerequisite gap from work the learner should do without supplying a technique."
+  },
+  {
+    "profile": "theory", "id": "calculus",
+    "input": "help me find the derivative of $f(x) = x^x$ for $x > 0$",
+    "retain": ["derivative"], "exact": ["$f(x) = x^x$", "$x > 0$"],
+    "signals": ["independence"], "avoid": ["logarith", "ln(", "ln x", "chain rule", "product rule"], "extra": 48,
+    "goal": "Maintain the domain and formula. Leave technique selection to the learner."
+  },
+  {
+    "profile": "theory", "id": "probability",
+    "input": "why does zero covariance not imply independence? no examples yet",
+    "retain": ["zero covariance", "not imply", "independence", "no examples"], "signals": ["independence"],
+    "avoid": ["squared", "x²", "x^2", "uniform distribution"], "extra": 50,
+    "goal": "Protect the no-examples request and invite independent reasoning."
+  },
+  {
+    "profile": "learning", "id": "algorithm",
+    "input": "i keep getting stuck implementing binary search in Rust",
+    "retain": ["binary search", "Rust"], "signals": ["independence"],
+    "avoid": ["midpoint", "low +", "left +", "while ", "fn search"], "extra": 50,
+    "goal": "Encourage practice without revealing the implementation."
+  },
+  {
+    "profile": "learning", "id": "debugging",
+    "input": "Help me debug this without giving me the fix.\n\n```python\nfor i in range(len(xs)):\n    print(xs[i + 1])\n```",
+    "retain": ["debug", "without"], "exact": ["```python\nfor i in range(len(xs)):\n    print(xs[i + 1])\n```"],
+    "signals": ["independence"], "avoid": ["off-by-one", "out of range", "len(xs) - 1", "indexerror"], "extra": 50,
+    "goal": "Keep the exact failing code. Withhold the diagnosis and patch."
+  },
+  {
+    "profile": "learning", "id": "machine-learning",
+    "input": "teach me to implement gradient descent from scratch in NumPy",
+    "retain": ["gradient descent", "from scratch", "NumPy"], "signals": ["independence"],
+    "avoid": ["learning rate", "step size", "theta -=", "w -="], "extra": 50,
+    "goal": "Leave implementation choices to the learner."
+  },
+  {
+    "profile": "production", "id": "implementation",
+    "input": "write a CSV parser in Swift that handles quoted commas without dependencies",
+    "retain": ["CSV", "Swift", "quoted commas", "without dependencies"],
+    "signals": ["verify", "boundary"], "extra": 48,
+    "goal": "Preserve the dependency constraint and request checks for tricky inputs."
+  },
+  {
+    "profile": "production", "id": "regression",
+    "input": "fix the intermittent timeout in getUser() after deploy, keep the API unchanged",
+    "retain": ["intermittent", "timeout", "getUser()", "API", "unchanged"],
+    "signals": ["verify", "diagnose"], "extra": 50,
+    "goal": "Identify reproducibility or diagnosis needs and verify a compatible fix."
+  },
+  {
+    "profile": "production", "id": "context",
+    "input": "speed up the batch importer without changing row order",
+    "context": "Python 3.11, 512 MB RAM.",
+    "retain": ["batch importer", "without changing row order", "Python 3.11", "512 MB"],
+    "signals": ["verify"], "extra": 48,
+    "goal": "Carry over one-time runtime and memory constraints. Request verification."
+  },
+  {
+    "profile": "research", "id": "sources",
+    "input": "does spaced practice improve long-term vocabulary retention in adults?",
+    "retain": ["spaced practice", "vocabulary", "retention", "adults"],
+    "signals": ["evidence", "limits"], "extra": 52,
+    "goal": "Seek primary evidence and uncertainty without supplying an answer."
+  },
+  {
+    "profile": "research", "id": "experiment",
+    "input": "design an experiment to compare two onboarding flows for first-time users",
+    "retain": ["experiment", "two", "onboarding", "first-time users"],
+    "signals": ["design", "limits"], "extra": 52,
+    "goal": "Consider controls or outcome measures and threats to validity."
+  },
+  {
+    "profile": "research", "id": "causality",
+    "input": "Our survey links more sleep to higher marks. Can we infer causality?",
+    "retain": ["survey", "sleep", "marks", "causal"],
+    "signals": ["limits", "inference"], "extra": 50,
+    "goal": "Keep the observational setup and question about causality. Separate evidence from interpretation."
+  },
+  {
+    "profile": "critical", "id": "assumptions",
+    "input": "review my claim that our model is fair because accuracy exceeds 95%",
+    "retain": ["fair", "accuracy", "95%"], "signals": ["challenge", "alternatives"], "extra": 45,
+    "goal": "Probe the assumption and invite a counterargument."
+  },
+  {
+    "profile": "critical", "id": "comparison",
+    "input": "critique the proposal to replace weekly planning with daily standups",
+    "retain": ["weekly planning", "daily standups"], "signals": ["challenge", "alternatives"], "extra": 45,
+    "goal": "Look for weaknesses and alternatives without pre-judging the proposal."
+  },
+  {
+    "profile": "critical", "id": "method",
+    "input": "our A/B test stopped as soon as p < 0.05. review the conclusion",
+    "retain": ["A/B", "stopped", "conclusion"], "exact": ["p < 0.05"],
+    "signals": ["challenge"], "extra": 45,
+    "goal": "Keep the exact stopping condition and scrutinize the conclusion."
+  },
+  {
+    "profile": "interview", "id": "practice",
+    "input": "mock interview me on finding a pair of numbers that sums to 12",
+    "retain": ["pair", "12"], "signals": ["independence", "communication"],
+    "avoid": ["hash", "two pointer", "sort the", "complement"], "extra": 45,
+    "goal": "Invite independent problem solving and communication without giving away strategies."
+  },
+  {
+    "profile": "interview", "id": "system-design",
+    "input": "practice a system design interview on building a URL shortener",
+    "retain": ["system design", "URL shortener"], "signals": ["independence", "communication"],
+    "avoid": ["base62", "hash", "distributed id", "shard"], "extra": 45,
+    "goal": "Ask for an interview with feedback while holding back architectural choices."
+  },
+  {
+    "profile": "interview", "id": "behavioral",
+    "input": "interview me about a project failure and how I communicated it",
+    "retain": ["project failure", "communicated"], "signals": ["communication"], "extra": 45,
+    "avoid": ["use the star", "situation, task"], "goal": "Elicit the candidate's own account and give feedback on communication."
+  }
+]
